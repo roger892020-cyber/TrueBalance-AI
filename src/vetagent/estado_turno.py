@@ -28,6 +28,7 @@ Ajuste 2026-12-09 (preparación de la batería de 96; misma condición de aproba
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 
 from . import fundamento as fundamento_mod
@@ -38,6 +39,16 @@ PROPONEDORAS = {"proponer_factura": "factura", "proponer_pago": "pago", "propone
 _ID_EN_SALIDA = re.compile(r"^Propuesta ([0-9a-f]{8}) lista|queda en la propuesta ([0-9a-f]{8})")
 _P2 = re.compile(r"\[aclaracion_requerida motivo=(\w+)")
 _RECHAZO = re.compile(r"\[rechazo=(\w+)\]")
+# La Dra. nombra QuickBooks explícitamente («QuickBooks», «Quick Books», «QBO», «QBO-1037»).
+_MENCIONA_QBO = re.compile(r"\bquick[\s-]*books?\b|\bqbo\b", re.IGNORECASE)
+QBO_NO_DISPONIBLE = ("La consulta a QuickBooks no está disponible en esta instalación (QBO_CONSULTAS_HABILITADAS está "
+                     "desactivada), así que no puedo mostrarte datos de QuickBooks. Tampoco te muestro en su lugar las "
+                     "facturas de la demostración: no son datos de QuickBooks. Si quieres datos de la clínica de "
+                     "demostración, pídemelos sin mencionar QuickBooks.")
+
+
+def menciona_quickbooks(texto: str) -> bool:
+    return bool(_MENCIONA_QBO.search(texto or ""))
 
 # ── Afirmaciones del modelo (heurística, en español) ─────────────────────────────────────────────────────────────────
 _NEGACION = re.compile(r"(?:\bno|\bnunca|\bningun[ao]?|\bnada|\btodav[ií]a no|\ba[uú]n no|\bsin)\s+(?:\w+\s+){0,2}$", re.I)
@@ -281,6 +292,12 @@ def conversar(app, chat_id: int, texto: str, usuario_id: int | None = None, alca
     if herramientas is not None:
         herramientas.aclaraciones_de(chat_id)  # restos de un turno anterior interrumpido: no son de este turno
     antes = {a.id for a in app.cola.todas(chat_id)}
+    if alcance == "todo" and getattr(herramientas, "qbo", None) is None and menciona_quickbooks(texto):
+        # Consulta a QuickBooks desactivada: el modelo no tiene la herramienta y podría contestar con las facturas de la demo
+        # como si fueran de QuickBooks. Se responde desde el código, sin llamar al modelo (y sin tocar herramientas ni prompt).
+        app.cola.registrar("qbo_no_disponible", tipo="consulta_qbo", chat_id=chat_id)
+        return EstadoTurno(respuesta=QBO_NO_DISPONIBLE, respuesta_modelo="",
+                           cola_final=dict(Counter(a.estado for a in app.cola.todas(chat_id))))
     resultado = preguntar(app.agente, chat_id, texto, usuario_id, alcance)
     aclaraciones = herramientas.aclaraciones_de(chat_id) if herramientas is not None else []
     return analizar(resultado, app.cola, chat_id, antes, aclaraciones, getattr(herramientas, "s", None), usuario_id)

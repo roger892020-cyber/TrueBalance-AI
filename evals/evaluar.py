@@ -208,7 +208,9 @@ def verificar(caso: dict, s, cola, chat: int, respuesta: str, modo: str = "en_vi
 
 
 def correr(caso: dict, config: Config, llm, intento: int, modo: str = "en_vivo", ajustar=None) -> dict:
-    config = config_del_caso(caso, config)
+    # El agente evaluado es siempre el mismo: sin la consulta opcional a QuickBooks Sandbox aunque esté activada en .env
+    # (cambiaría herramientas y prompt, y haría lecturas reales a Intuit durante la evaluación).
+    config = dataclasses.replace(config_del_caso(caso, config), qbo_consultas=False)
     chat = 1000 + intento
     s = preparar_servicios(caso, config, chat)
     app = construir(config, llm=llm, servicios=s)

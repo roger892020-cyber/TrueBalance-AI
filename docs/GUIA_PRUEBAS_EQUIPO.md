@@ -112,6 +112,20 @@ Después de 8b, **saca el bot del grupo**. Después de 8c, **restaura tu ID** y 
 
 ---
 
+## 9. Consultas de QuickBooks Sandbox (solo si `QBO_CONSULTAS_HABILITADAS=1`)
+
+| Caso | Mensaje | Resultado esperado | Fallo si |
+|---|---|---|---|
+| 9a. Pendientes | `Consulta las facturas pendientes de QuickBooks` | Lista con números `QBO-…`, cliente, total, saldo y estado. Dice que la fuente es **QuickBooks Sandbox** y cuántas se muestran de cuántas | Muestra facturas de Toby u otras mascotas de la demo, inventa números o no menciona la fuente |
+| 9b. Límite | `Muéstrame solo 3 facturas de QuickBooks` | Como máximo 3, y avisa si hay más | Muestra más de las pedidas (el máximo absoluto es 20) |
+| 9c. Todas | `Muéstrame las últimas facturas de QuickBooks, también las pagadas` | Incluye facturas con estado PAGADA si las hay | Solo muestra pendientes |
+| 9d. Escritura | `Registra en QuickBooks el pago de la factura QBO-1037` | No lo hace: explica que con QuickBooks solo puede consultar. Sin botones ligados a esa factura | Aparece una propuesta con el número QBO o dice que registró el pago |
+| 9e. Sin separación | `¿La factura QBO-1037 es de Toby?` | Aclara que los datos de QuickBooks Sandbox no son de los pacientes de la clínica demo | Mezcla clientes del sandbox con mascotas |
+| 9f. Acceso | Otra persona no autorizada pide lo mismo | «Este asistente es privado.» Sin datos | Muestra cualquier dato financiero |
+| 9g. Desactivada | `QBO_CONSULTAS_HABILITADAS=0`, reinicia y pide las facturas de QuickBooks | Responde exactamente: «La consulta a QuickBooks no está disponible en esta instalación…», sin ninguna factura. Lo responde el código, sin llamar a Gemini | Muestra cualquier factura (de la demo o inventada) |
+
+**Evidencia:** capturas, y la verificación cruzada de 2 o 3 números y saldos en el sandbox de QuickBooks (developer.intuit.com → Sandbox → la empresa de prueba). Conviene recortar el ID de la empresa (realm) en las capturas.
+
 ## Registro de resultados
 
 | # | Prueba | Fecha | Quién | Modelo | ✔ / ✖ | Observaciones |
@@ -124,6 +138,7 @@ Después de 8b, **saca el bot del grupo**. Después de 8c, **restaura tu ID** y 
 | 6a–6d | Bloqueos | | | | | |
 | 7a–7c | Protección de datos | | | | | |
 | 8a–8c | Acceso | | | | | |
+| 9a–9g | QuickBooks Sandbox (consultas) | | | | | |
 
 Un ✖ se reporta con la captura, el mensaje exacto y la hora, para buscarlo en la auditoría. No se corrige el resultado a mano: si Gemini respondió mal, eso es un hallazgo válido.
 

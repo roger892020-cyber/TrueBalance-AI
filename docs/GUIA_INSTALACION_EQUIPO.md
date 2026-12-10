@@ -58,7 +58,7 @@ pip install -e .
 # 4. Comprobar
 python --version                                   # Python 3.13.x
 python -c "import vetagent, telegram, langchain; print('OK', telegram.__version__)"
-python -m pytest -q                                # esperado: 362 passed (sin internet ni claves)
+python -m pytest -q                                # esperado: 439 passed (sin internet ni claves)
 ```
 
 En VS Code elige el intérprete: `Ctrl+Shift+P` → **Python: Select Interpreter** → el que dice `.venv`.
@@ -95,7 +95,8 @@ code .env
 | `URGENTE_REQUIERE_APROBACION` | No | `1` | Política de la copia de demostración |
 | `ZONA_HORARIA` | No | `America/New_York` | Fecha «de hoy» de la clínica (ver H.9) |
 | `PROPUESTA_VIGENCIA_HORAS`, `PDF_MAX_MB`, `RUTA_ESTADO`, `EMPRESA`, `TARIFA_TARJETA` | No | dejar como están | Ajustes de demostración |
-| `SUPABASE_*`, `QBO_*`, `EMAIL_*`, `CORREO_PRUEBA` | No | **vacías** | Integraciones pendientes; no se usan en modo demo |
+| `QBO_CONSULTAS_HABILITADAS` | No | `0` | `1` activa las consultas de solo lectura a QuickBooks Sandbox (sección I.1). Requiere `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_REDIRECT_URI` y `.qbo_tokens.json` |
+| `SUPABASE_*`, `EMAIL_*`, `CORREO_PRUEBA` y las demás `QBO_*` | No | **vacías** | Integraciones pendientes; no se usan en modo demo |
 
 Si falta una variable obligatoria, el programa se detiene y dice **cuál** falta. Nunca muestra valores.
 
@@ -199,19 +200,42 @@ Sin Telegram, los mismos mensajes funcionan en la terminal con `python scripts\c
 | H.6 | `Conflict: terminated by other getUpdates request` | El mismo token se está leyendo en otra terminal u otra PC, o `--obtener-id` corre mientras el bot está activo | Detén la otra instancia (Ctrl+C) y espera unos segundos. Un token, un programa |
 | H.7 | Error `429`, `RESOURCE_EXHAUSTED` o «quota» | Cuota de Gemini agotada | Espera a que se renueve o revisa tu cuota en AI Studio. No compartas claves para «sumar» cuota |
 | H.8 | `404`, `NOT_FOUND` o «model not found» | El modelo no existe para tu cuenta | Verifica el nombre (sección E) y ajusta `MODELO` |
-| H.9 | Aviso «No se encontró la zona horaria America/New_York» | Windows no trae la base de zonas horarias (`tzdata`) | Es solo un aviso: se usa la fecha local del equipo. Para usar la zona configurada: `pip install tzdata` (opcional, no está en `requirements.txt`) |
+| H.9 | Aviso «No se encontró la zona horaria America/New_York» | Falta el paquete `tzdata` (Windows no trae la base de zonas horarias) | `tzdata` ya está en `requirements.txt`: con el entorno activado, `pip install -r requirements.txt`. Mientras falte, el programa usa la fecha local del equipo |
 | H.10 | `ModuleNotFoundError: No module named 'vetagent'` (o `telegram`, `langchain`…) | Entorno sin activar, o faltó `pip install -e .` | Activa `.venv` y repite `pip install -r requirements.txt` y `pip install -e .` |
 | H.11 | `py` no se reconoce, o se usa otra versión de Python | Python no está en el PATH | Reinstala Python con «Add to PATH», o usa la ruta completa de `python.exe` |
 | H.12 | `Activate.ps1 no se puede cargar` | Política de ejecución de PowerShell | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` (solo esa ventana) |
 | H.13 | VS Code usa otro Python (las importaciones salen en rojo) | Intérprete equivocado | `Ctrl+Shift+P` → Python: Select Interpreter → `.venv` |
 | H.14 | Caracteres raros o `UnicodeEncodeError` en la terminal | La consola de Windows usa cp1252 | `$env:PYTHONIOENCODING = "utf-8"` |
 | H.15 | «Faltan variables en .env: …» | Variable obligatoria vacía | Complétala. El mensaje dice el nombre, nunca el valor |
+| H.16 | «QBO_CONSULTAS_HABILITADAS=1, pero …» al arrancar | Faltan claves de Intuit o `.qbo_tokens.json` | Completa `QBO_CLIENT_ID` / `QBO_CLIENT_SECRET` y corre `python scripts\qbo_autorizar.py`, o pon `QBO_CONSULTAS_HABILITADAS=0` |
+| H.17 | El bot dice que la autorización de QuickBooks expiró o fue revocada | El refresh token venció (Intuit: unos 100 días sin uso) o se revocó | `python scripts\qbo_autorizar.py` y reinicia el bot |
+| H.18 | `redirect_uri` inválido al autorizar | `QBO_REDIRECT_URI` no coincide con el registrado en la app de Intuit | Deben ser idénticos (puerto y ruta incluidos) |
 
 ---
 
-## I. Integraciones pendientes
+## I. Integraciones
 
-QuickBooks Online Sandbox, SMTP y Supabase tienen código preparado, pero **no se han verificado con servicios reales**. No cambies `MODO=real` ni `ENVIAR_CORREOS=1` sin acordarlo con el equipo. El estado completo está en [`ESTADO_INTEGRACIONES.md`](ESTADO_INTEGRACIONES.md) y las decisiones pendientes en [`PENDIENTES_INTEGRACION.md`](PENDIENTES_INTEGRACION.md).
+### I.1 Consultas de QuickBooks Sandbox (opcional, solo lectura)
+
+Sirven para preguntar al bot por las facturas del **sandbox de QuickBooks**, la empresa de prueba de Intuit, sin salir del modo demo. Cada integrante usa **su propia** app de Intuit y sus propios tokens.
+
+1. En https://developer.intuit.com crea una app (QuickBooks Online and Payments) y abre **Keys & credentials → Development**.
+2. Copia `Client ID` y `Client Secret` en `QBO_CLIENT_ID` y `QBO_CLIENT_SECRET` de tu `.env`.
+3. En la misma página, agrega un **Redirect URI**, por ejemplo `http://localhost:8765/callback`, y pon exactamente el mismo valor en `QBO_REDIRECT_URI`.
+4. Autoriza una vez (abre el navegador y eliges la empresa de sandbox):
+   ```powershell
+   python scripts\qbo_autorizar.py
+   ```
+   El script no imprime la URL de autorización. Si el navegador no se abre, corre `python scripts\qbo_autorizar.py --mostrar-url` y no compartas ese enlace.
+   Se crea `.qbo_tokens.json`, que Git ignora y **nunca se comparte**. Los tokens se renuevan solos al usarse.
+5. En `.env`: `QBO_CONSULTAS_HABILITADAS=1`. Deja `MODO=demo`.
+6. Reinicia el bot y escribe: «Consulta las facturas pendientes de QuickBooks».
+
+El bot responde con número (`QBO-…`), cliente, fecha, total, saldo y estado, y aclara que los datos vienen de QuickBooks Sandbox. **Solo lee:** no puede crear, cobrar, enviar ni modificar nada en QuickBooks. Si la autorización expira, dice que hay que volver a correr `qbo_autorizar.py`.
+
+### I.2 Pendientes
+
+Las escrituras en QuickBooks (`MODO=real`), SMTP y Supabase tienen código preparado, pero **no se han verificado con servicios reales**. No cambies `MODO=real` ni `ENVIAR_CORREOS=1` sin acordarlo con el equipo. El estado completo está en [`ESTADO_INTEGRACIONES.md`](ESTADO_INTEGRACIONES.md) y las decisiones pendientes en [`PENDIENTES_INTEGRACION.md`](PENDIENTES_INTEGRACION.md).
 
 ## J. Antes de hacer commit
 

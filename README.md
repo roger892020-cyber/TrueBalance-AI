@@ -81,12 +81,13 @@ Telegram (texto · audio · PDF)          Consola (scripts/consola.py)
 | Atender correos de clientes (`/correos`) y marcar urgentes | Implementada; pruebas locales |
 | Recibir PDF y proponer dónde guardarlo | Implementada; pruebas locales con modelo simulado |
 | Transcribir audios con Gemini | Implementada; **sin verificar** |
+| Consultar facturas de **QuickBooks Sandbox** (solo lectura, opcional) | Implementada; lectura real verificada; prueba manual por Telegram con Gemini realizada por el equipo (2026-12-10) |
 
 El estado detallado de cada integración está en [`docs/ESTADO_INTEGRACIONES.md`](docs/ESTADO_INTEGRACIONES.md).
 
 ## Tecnologías
 
-Python 3.11 o superior (probado con **3.13**) · LangChain 1.5 · LangGraph · `langchain-google-genai` (Gemini) · python-telegram-bot 22.5 (polling) · SQLite · pytest. Opcionales y **sin verificar todavía**: QuickBooks Online Sandbox, Supabase y SMTP.
+Python 3.11 o superior (probado con **3.13**) · LangChain 1.5 · LangGraph · `langchain-google-genai` (Gemini) · python-telegram-bot 22.5 (polling) · SQLite · `tzdata` (zona horaria de Florida con horario de verano, también en Windows) · pytest. Opcionales: consultas de solo lectura a QuickBooks Online Sandbox (verificadas). **Sin verificar todavía**: escrituras en QuickBooks, Supabase y SMTP.
 
 ## Instalación rápida en Windows (PowerShell)
 
@@ -116,6 +117,7 @@ Cada integrante usa **su propia** clave de Gemini, **su propio** bot de Telegram
 | `TELEGRAM_BOT_TOKEN` | Sí, para el bot | Token que entrega @BotFather |
 | `TELEGRAM_USUARIOS_PERMITIDOS` | Sí, en la práctica | Tu ID numérico. Si está vacío, el bot no atiende a nadie |
 | `MODO` | No | `demo` (recomendado). `real` usaría Supabase y QuickBooks Sandbox, que aún no están verificados |
+| `QBO_CONSULTAS_HABILITADAS` | No | `1` activa las consultas de solo lectura a QuickBooks Sandbox (requiere `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET` y `.qbo_tokens.json`) |
 | `ENVIAR_CORREOS` | No | `0`: los correos quedan en `salida_correos/` y no salen |
 | `PERSISTENCIA` | No | `sqlite` recomendado (archivo local `datos/estado.sqlite3`) |
 
@@ -148,10 +150,22 @@ Prueba en Telegram:
 
 Los escenarios completos están en [`docs/GUIA_PRUEBAS_EQUIPO.md`](docs/GUIA_PRUEBAS_EQUIPO.md).
 
+### Consultas de QuickBooks Sandbox (opcional, solo lectura)
+
+Permiten preguntar al bot por las facturas **reales del sandbox** sin cambiar a `MODO=real`: la demo sigue igual y los datos del sandbox se muestran aparte, etiquetados.
+
+1. Crea una app en https://developer.intuit.com y copia sus claves de **Development** en `QBO_CLIENT_ID` y `QBO_CLIENT_SECRET`.
+2. Registra en la app el mismo Redirect URI que pongas en `QBO_REDIRECT_URI` (por ejemplo `http://localhost:8765/callback`).
+3. Autoriza una vez: `python scripts\qbo_autorizar.py`. Abre el navegador sin imprimir la URL; si no abre, agrega `--mostrar-url`. Crea `.qbo_tokens.json`, que Git ignora.
+4. En `.env`: `QBO_CONSULTAS_HABILITADAS=1`, y reinicia el bot. Si está en `0` y alguien pregunta por QuickBooks, el bot responde que la consulta no está disponible; nunca muestra las facturas de la demo en su lugar.
+5. En Telegram: «Consulta las facturas pendientes de QuickBooks» o «Muéstrame las últimas 5 facturas de QuickBooks».
+
+La herramienta `consultar_facturas_quickbooks` **solo lee**. El cliente HTTP bloquea antes de enviarla cualquier petición que no sea una consulta, el modelo no escribe SQL (solo elige «pendientes» y un límite de 1 a 20) y solo responde a usuarios autorizados en chat privado. Detalle: [`docs/INFORME_INTEGRACION_QUICKBOOKS.md`](docs/INFORME_INTEGRACION_QUICKBOOKS.md).
+
 ## Pruebas automatizadas
 
 ```powershell
-python -m pytest -q                     # 362 pruebas, sin internet, sin claves y sin costo (modelo simulado)
+python -m pytest -q                     # 439 pruebas, sin internet, sin claves y sin costo (modelo simulado)
 python evals\evaluar_simulado.py        # batería de casos con el modelo simulado
 ```
 
@@ -176,7 +190,7 @@ El detalle y los riesgos residuales están en [`docs/SEGURIDAD_FINAL.md`](docs/S
 | Google Gemini | ✅ Probado con solicitudes reales (validaciones controladas, sin la batería completa) |
 | Telegram | ✅ Probado con consultas y botones de aprobación y rechazo, en modo demostración |
 | Facturación | ✅ Probada en modo demostración (sin QuickBooks) |
-| QuickBooks Online Sandbox | ⏳ Código preparado; **integración real pendiente** |
+| QuickBooks Online Sandbox | 🔶 **Consultas de solo lectura** verificadas contra el sandbox real (2026-12-10); crear facturas, pagos y envíos en QuickBooks: pendiente |
 | SMTP (correo) | ⏳ Código preparado; **prueba real pendiente** |
 | Supabase | ⏳ Código y esquemas preparados; **prueba real pendiente** |
 | Audio | ⏳ Implementado; sin verificar |

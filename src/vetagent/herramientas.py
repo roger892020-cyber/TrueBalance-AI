@@ -88,6 +88,10 @@ def _mascota(m: Mascota) -> str:
             + (f" · el dueño tiene {m.hermanos} mascotas" if m.hermanos > 1 else ""))
 
 
+def _monto(valor: float, moneda: str) -> str:
+    return dinero(valor) if moneda == "USD" else f"{valor:,.2f} {moneda}"
+
+
 def _factura(f: Factura) -> str:
     lineas = "; ".join(f"{l.nombre} × {cantidad(l.cantidad)} a {dinero(l.precio)}" for l in f.lineas)
     estado = "PAGADA" if f.pagada else f"PENDIENTE, saldo {dinero(f.saldo)}"
@@ -96,8 +100,9 @@ def _factura(f: Factura) -> str:
 
 class Herramientas:
     def __init__(self, servicios: Servicios, cola: Cola, lector_pdf: Callable[[bytes], str] | None = None,
-                 urgente_requiere_aprobacion: bool = False) -> None:
+                 urgente_requiere_aprobacion: bool = False, qbo=None) -> None:
         self.s, self.cola, self.lector_pdf = servicios, cola, lector_pdf
+        self.qbo = qbo  # ConsultasQuickBooks (solo lectura) si QBO_CONSULTAS_HABILITADAS=1; None = la herramienta no existe
         self.urgente_requiere_aprobacion = urgente_requiere_aprobacion
         self.avisos: dict[int, list[str]] = {}
         self.aclaraciones: dict[int, list[dict]] = {}  # P2 bloqueos estructurados por chat (los lee y vacía estado_turno)
@@ -316,7 +321,52 @@ class Herramientas:
 
         return [buscar_mascota, historial_facturas, facturas_pendientes, facturas_del_mes, buscar_producto, documentos_de_mascota,
                 correos_nuevos, mascotas_del_cliente, leer_pdf_recibido, proponer_factura, proponer_pago, proponer_envio_documentos,
-                proponer_respuesta_correo, marcar_urgente, proponer_guardar_documento]
+                proponer_respuesta_correo, marcar_urgente, proponer_guardar_documento] + self._herramientas_qbo()
+
+    # ── QuickBooks Sandbox: solo lectura y solo si está habilitado ────
+    def _herramientas_qbo(self) -> list:
+        if self.qbo is None:
+            return []
+        qbo, cola = self.qbo, self.cola
+
+        @tool
+        @_seguro
+        def consultar_facturas_quickbooks(runtime: ToolRuntime[Contexto], solo_pendientes: bool = True, limite: int = 10) -> str:
+            """Lee facturas de QuickBooks Online SANDBOX (la empresa de prueba de QuickBooks, NO los pacientes de la clínica).
+            Solo lectura: no crea, cobra ni envía nada. solo_pendientes=true: solo las que tienen saldo por cobrar.
+            limite: cuántas mostrar (1 a 20). Úsala solo si la Dra. pide datos de QuickBooks."""
+            ctx = runtime.context
+            if ctx.alcance != "todo":  # solo un mensaje de la Dra.; nunca a partir de un correo, un PDF o un aviso del sistema
+                cola.registrar("fuera_de_alcance", tipo="consulta_qbo", chat_id=ctx.chat_id, alcance=ctx.alcance)
+                raise ErrorNegocio("Los datos de QuickBooks solo se consultan cuando la Dra. lo pide en un mensaje suyo.",
+                                   codigo="fuera_de_alcance")
+            from .adaptadores.qbo_consultas import FUENTE, ErrorConsultaQBO, EscrituraBloqueada
+
+            try:
+                r = qbo.facturas(bool(solo_pendientes), limite, self.s.hoy())
+            except ErrorConsultaQBO as e:
+                cola.registrar("consulta_qbo_error", tipo="consulta_qbo", chat_id=ctx.chat_id, codigo=e.codigo)
+                raise ErrorNegocio(str(e), codigo=e.codigo) from None
+            except EscrituraBloqueada:
+                cola.registrar("consulta_qbo_bloqueada", tipo="consulta_qbo", chat_id=ctx.chat_id)
+                raise ErrorNegocio("Petición a QuickBooks bloqueada: solo se permiten consultas.", codigo="qbo_solo_lectura") from None
+            # Auditoría: solo cuántas, nunca clientes ni montos
+            cola.registrar("consulta_qbo", tipo="consulta_qbo", chat_id=ctx.chat_id, solo_pendientes=r.solo_pendientes,
+                           mostradas=len(r.facturas), total=r.total)
+            que = "con saldo pendiente" if r.solo_pendientes else "(todas)"
+            cabeza = (f"Fuente: {FUENTE} (solo lectura). Son datos de la empresa de PRUEBA de QuickBooks, no de los pacientes "
+                      "de la clínica: no uses estos números ni clientes con las demás herramientas.\n")
+            if not r.facturas:
+                return cabeza + f"No hay facturas {que} en QuickBooks Sandbox."
+            filas = "\n".join(
+                f"- Nº QBO-{f.numero} · cliente: {f.cliente} · fecha {f.fecha}" + (f" · vence {f.vencimiento}" if f.vencimiento else "")
+                + f" · total {_monto(f.total, f.moneda)} · saldo {_monto(f.saldo, f.moneda)} · {f.estado.upper()}"
+                for f in r.facturas)
+            self._contaminar(ctx)  # los nombres vienen de un sistema externo: las propuestas de este turno llevan aviso
+            return (cabeza + f"Facturas {que}: se muestran {len(r.facturas)} de {r.total}, de la más reciente a la más antigua.\n"
+                    + envolver_externo(filas, "quickbooks_sandbox"))
+
+        return [consultar_facturas_quickbooks]
 
     def _pago_en_el_mismo_mensaje(self, runtime, f, mascota_id: int | None) -> bool:
         """C-3 sin carrera: mira el mensaje del modelo que contiene ESTA llamada. Si en ese mismo mensaje también pidió

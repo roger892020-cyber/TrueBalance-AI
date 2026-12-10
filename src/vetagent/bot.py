@@ -39,6 +39,23 @@ LIMITE = 4000  # Telegram corta en 4096
 _CALLBACK = re.compile(r"(ok|no|ch|cn):([0-9a-f]{8})")
 SOLO_PRIVADO = "Este asistente solo atiende chats privados con personas autorizadas. Aquí no puedo mostrar ni hacer nada."
 
+# Telegram recibe TEXTO PLANO (sin parse_mode): así un dato con «_», «*» o «<» nunca rompe el mensaje. Gemini escribe en
+# Markdown, y sus marcas llegaban tal cual («**QBO-1037**»). Se quitan solo las marcas de formato, nunca el contenido.
+_NEGRITA = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__")
+_VINETA = re.compile(r"^([ \t]*)[*-][ \t]+", re.MULTILINE)
+_TITULO = re.compile(r"^[ \t]*#{1,6}[ \t]+", re.MULTILINE)
+_CODIGO = re.compile(r"`([^`\n]+)`")
+
+
+def texto_plano(texto: str) -> str:
+    """Quita el formato Markdown de una respuesta del modelo para mostrarla como texto plano en Telegram:
+    **negrita** y __negrita__ → negrita · «* punto» / «- punto» → «• punto» · «## Título» → «Título» · `código` → código.
+    No toca asteriscos sueltos (p. ej. «2 * 3»), guiones de fechas ni montos."""
+    texto = _NEGRITA.sub(lambda m: m.group(1) or m.group(2), texto or "")
+    texto = _VINETA.sub(lambda m: m.group(1) + "• ", texto)
+    texto = _TITULO.sub("", texto)
+    return _CODIGO.sub(r"\1", texto)
+
 
 def configurar_registros(secretos: list[str]) -> None:
     logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
@@ -106,7 +123,7 @@ class Bot:
             except Exception:  # noqa: BLE001
                 log.exception("el agente falló")
                 respuesta, aviso_estado = "Tuve un problema técnico (puede ser el límite gratuito de Gemini). Intenta de nuevo en un minuto.", ""
-            await update.effective_chat.send_message(respuesta[:LIMITE])
+            await update.effective_chat.send_message(texto_plano(respuesta)[:LIMITE])
             if aviso_estado:
                 await update.effective_chat.send_message(aviso_estado[:LIMITE])
             for aviso in self.app.herramientas.avisos_de(chat_id):
@@ -250,8 +267,9 @@ def main() -> None:
     tg.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, bot.audio))
     tg.add_handler(MessageHandler(filters.Document.ALL, bot.documento))
     tg.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.texto))
-    log.info("Bot en marcha (modo %s, modelo %s, persistencia %s, urgente con aprobación=%s). Ctrl+C para salir.",
-             app.config.modo, app.config.modelo, app.config.persistencia, app.config.urgente_requiere_aprobacion)
+    log.info("Bot en marcha (modo %s, modelo %s, persistencia %s, urgente con aprobación=%s, consultas QuickBooks Sandbox=%s). "
+             "Ctrl+C para salir.", app.config.modo, app.config.modelo, app.config.persistencia,
+             app.config.urgente_requiere_aprobacion, "activadas (solo lectura)" if app.herramientas.qbo is not None else "desactivadas")
     tg.run_polling(allowed_updates=[Update.MESSAGE, Update.CALLBACK_QUERY])
 
 

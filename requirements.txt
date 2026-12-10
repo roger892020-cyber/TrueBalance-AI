@@ -8,4 +8,6 @@ python-dotenv==1.2.4
 python-telegram-bot==22.5
 supabase==2.24.0
 httpx>=0.28
+# Base de zonas horarias (America/New_York con horario de verano). Windows no la trae; en Linux/macOS no estorba.
+tzdata>=2025.1
 pytest>=8.4

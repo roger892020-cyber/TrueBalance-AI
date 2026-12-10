@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from langchain_core.language_models import BaseChatModel
 
 from .adaptadores.memoria import BuzonEnMemoria, CarteroArchivo, ContabilidadEnMemoria, DocumentosEnMemoria, MascotasEnMemoria
-from .agente import crear_agente, lector_pdf, modelo
+from .agente import INSTRUCCIONES_QBO, crear_agente, lector_pdf, modelo
 from .aprobaciones import Cola
 from .config import RAIZ, Config
 from .herramientas import Herramientas
@@ -90,6 +90,19 @@ def _avisar_sin_zona(nombre: str) -> None:
     log.warning("No se encontró la zona horaria %s (en Windows falta el paquete tzdata): se usa la fecha local del equipo.", nombre)
 
 
+def consultas_qbo(config: Config):
+    """Consultas de solo lectura a QuickBooks Sandbox, solo si QBO_CONSULTAS_HABILITADAS=1. Si está activada pero no se puede
+    preparar (faltan claves o tokens), la aplicación no arranca: mejor un error claro que una herramienta que siempre falla."""
+    if not config.qbo_consultas:
+        return None
+    from .adaptadores.qbo_consultas import ConsultasQuickBooks, ErrorConsultaQBO  # import perezoso: la demo no lo carga
+
+    try:
+        return ConsultasQuickBooks(config)
+    except ErrorConsultaQBO as e:
+        raise SystemExit(f"✖ QBO_CONSULTAS_HABILITADAS=1, pero {e}") from None
+
+
 def construir(config: Config | None = None, llm: BaseChatModel | None = None, servicios: Servicios | None = None) -> App:
     config = config or Config.desde_entorno()
     if servicios is None:
@@ -103,6 +116,8 @@ def construir(config: Config | None = None, llm: BaseChatModel | None = None, se
     vigencia = timedelta(hours=config.propuesta_vigencia_horas) if config.propuesta_vigencia_horas > 0 else None
     cola = cola_para(servicios, almacen, vigencia)
     cola.recuperar_tras_reinicio()  # lo que quedó «ejecutando» al caerse pasa a «desconocido» (nunca se reintenta solo)
-    herramientas = Herramientas(servicios, cola, lector_pdf(llm), config.urgente_requiere_aprobacion)
-    agente = crear_agente(llm, herramientas.lista(), config.empresa, servicios.hoy())
+    qbo = consultas_qbo(config)
+    herramientas = Herramientas(servicios, cola, lector_pdf(llm), config.urgente_requiere_aprobacion, qbo=qbo)
+    extra = INSTRUCCIONES_QBO if qbo is not None else ""
+    agente = crear_agente(llm, herramientas.lista(), config.empresa, servicios.hoy(), extra=extra)
     return App(config, servicios, cola, herramientas, llm, agente)

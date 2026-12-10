@@ -23,6 +23,8 @@ class Config:
     qbo_client_secret: str = field(default="", repr=False)
     qbo_redirect_uri: str = "http://localhost:3000/quickbooks/callback"
     qbo_tokens_file: Path = RAIZ / ".qbo_tokens.json"
+    # Consultas de SOLO LECTURA a QuickBooks Sandbox desde el agente, sin cambiar a MODO=real (desactivadas por defecto)
+    qbo_consultas: bool = False
     enviar_correos: bool = False
     correo_prueba: str = ""
     email_host: str = "smtp.gmail.com"
@@ -57,6 +59,12 @@ class Config:
                                       ("QBO_CLIENT_ID", self.qbo_client_id), ("QBO_CLIENT_SECRET", self.qbo_client_secret)) if not v]
             if not self.qbo_tokens_file.exists():
                 faltan.append(f"{self.qbo_tokens_file.name} (corre scripts/qbo_autorizar.py)")
+        if self.qbo_consultas:
+            faltan += [n for n, v in (("QBO_CLIENT_ID", self.qbo_client_id), ("QBO_CLIENT_SECRET", self.qbo_client_secret))
+                       if not v and n not in faltan]
+            nombre = f"{self.qbo_tokens_file.name} (corre scripts/qbo_autorizar.py)"
+            if not self.qbo_tokens_file.exists() and nombre not in faltan:
+                faltan.append(nombre)
         if self.persistencia == "supabase":
             faltan += [n for n, v in (("SUPABASE_URL", self.supabase_url), ("SUPABASE_KEY", self.supabase_key)) if not v and n not in faltan]
         if self.enviar_correos:
@@ -86,6 +94,7 @@ class Config:
             qbo_client_secret=e("QBO_CLIENT_SECRET", ""),
             qbo_redirect_uri=e("QBO_REDIRECT_URI", cls.qbo_redirect_uri),
             qbo_tokens_file=tokens if tokens.is_absolute() else RAIZ / tokens,
+            qbo_consultas=e("QBO_CONSULTAS_HABILITADAS", "0").strip().lower() in ("1", "true", "si", "sí", "yes"),
             enviar_correos=e("ENVIAR_CORREOS", "0") == "1",
             correo_prueba=e("CORREO_PRUEBA", ""),
             email_host=e("EMAIL_HOST", "smtp.gmail.com"),

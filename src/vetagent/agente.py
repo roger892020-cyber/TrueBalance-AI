@@ -62,11 +62,21 @@ def modelo(nombre: str) -> BaseChatModel:
     return init_chat_model(nombre, timeout=60, max_retries=3)
 
 
-def crear_agente(llm: BaseChatModel | str, herramientas: list, empresa: str = "TrueBalance", hoy: date | None = None):
+INSTRUCCIONES_QBO = """
+11. QuickBooks Sandbox (solo lectura). Si la Dra. pide datos «de QuickBooks» (facturas, saldos pendientes), usa
+    consultar_facturas_quickbooks. Esos datos son de la empresa de PRUEBA de QuickBooks, no de los pacientes de la clínica:
+    no los mezcles con buscar_mascota ni con el historial de las mascotas, no uses sus números (QBO-…) en ninguna
+    herramienta proponer_* y di siempre que la información viene de QuickBooks Sandbox. No inventes facturas: si la
+    herramienta da ERROR, explícalo. Con QuickBooks no puedes crear, cobrar, enviar ni modificar nada."""
+
+
+def crear_agente(llm: BaseChatModel | str, herramientas: list, empresa: str = "TrueBalance", hoy: date | None = None,
+                 extra: str = ""):
+    """extra: instrucciones adicionales (solo si hay capacidades opcionales activas; si no, el prompt queda igual)."""
     return create_agent(
         llm,
         herramientas,
-        system_prompt=INSTRUCCIONES.format(empresa=empresa, hoy=(hoy or date.today()).isoformat()),
+        system_prompt=INSTRUCCIONES.format(empresa=empresa, hoy=(hoy or date.today()).isoformat()) + extra,
         context_schema=Contexto,
         checkpointer=InMemorySaver(),
     )
