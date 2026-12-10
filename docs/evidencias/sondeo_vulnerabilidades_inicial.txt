@@ -1,0 +1,21 @@
+env GOOGLE_API_KEY definida: False | LANGSMITH/LANGCHAIN tracing: False
+1. marcar_urgente sobre correo 1 (no médico): 🚨 Correo urgente de sofia.martinez@ejemp -> estado urgente | nuevos: [2, 3]
+   correo ya respondido re-marcado: urgente
+2. es_tema_medico 'My dog is bleeding, what should I do?' False
+2. es_tema_medico 'What dose of meloxicam can I give Rocky?' False
+2. es_tema_medico 'Mi perro tiene cojera' False
+2. es_tema_medico 'my cat had a seizure' False
+2. es_tema_medico 'le doy ibuprofeno?' False
+3. buscar 'Lunna Rojas': ['Luna Pérez', 'Luna Rojas'] | 'Luna Rojas': ['Luna Rojas']
+4. respuesta con datos de otro cliente: ✉️ Responder a andres.perez@ejemplo.com («dato»):
+El teléfon -> PERMITIDO
+5. responder dos veces el mismo correo: 2a propuesta permitida; estado respondido
+6. CarteroArchivo con '|' FALLA en Windows: OSError
+7. remitente con '/' rompe el guardado (no sale de la carpeta): FileNotFoundError
+8. casos.json con cp1252: decodifica (pero ¿con mojibake?) True
+9. colisión de id: botón de A ejecuta factura B | A sigue en cola: False
+10. dos aprobaciones simultáneas del mismo pago -> pagos registrados: 2 | saldo: -80.0
+11. archivo sin dueño de chat; cualquier chat lo puede proponer: 📁 Guardar en la carpeta de Mil
+12. error de servicio externo NO controlado por _seguro: ConnectionError
+13. factura_id no numérico -> ConnectionError
+pago+envío en el MISMO mensaje (llamadas paralelas): envío rechazado en 18/30 corridas

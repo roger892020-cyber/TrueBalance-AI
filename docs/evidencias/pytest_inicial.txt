@@ -1,0 +1,31 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\roger\venvs\truebalance\Scripts\python.exe
+rootdir: C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, langsmith-0.16.8
+collecting ... collected 21 items
+
+tests/test_agente_flujo.py::test_hoy_vi_a_toby_propone_y_no_crea_nada_hasta_aprobar PASSED [  4%]
+tests/test_agente_flujo.py::test_luna_ambigua_devuelve_las_dos_para_preguntar PASSED [  9%]
+tests/test_agente_flujo.py::test_un_error_de_negocio_vuelve_al_modelo_como_texto PASSED [ 14%]
+tests/test_aprobaciones.py::test_se_ejecuta_una_sola_vez_y_solo_desde_su_chat PASSED [ 19%]
+tests/test_aprobaciones.py::test_una_propuesta_nueva_reemplaza_la_anterior PASSED [ 23%]
+tests/test_aprobaciones.py::test_rechazar_y_fallar PASSED                [ 28%]
+tests/test_dinero_y_nombres.py::test_recargo_redondea_como_el_portal PASSED [ 33%]
+tests/test_dinero_y_nombres.py::test_nombres PASSED                      [ 38%]
+tests/test_servicios.py::test_dos_lunas_y_errores_de_dedo PASSED         [ 42%]
+tests/test_servicios.py::test_dueno_con_dos_mascotas_el_memo_decide PASSED [ 47%]
+tests/test_servicios.py::test_hoy_vi_a_toby_copia_la_ultima_con_fecha_de_hoy PASSED [ 52%]
+tests/test_servicios.py::test_caso_dificil_quitar_agregar_y_tarjeta PASSED [ 57%]
+tests/test_servicios.py::test_precio_ultimo_cobrado_y_precio_dicho PASSED [ 61%]
+tests/test_servicios.py::test_nada_inventado PASSED                      [ 66%]
+tests/test_servicios.py::test_aviso_de_factura_del_mismo_dia PASSED      [ 71%]
+tests/test_servicios.py::test_pago_y_envio PASSED                        [ 76%]
+tests/test_servicios.py::test_avisa_si_falta_el_informe PASSED           [ 80%]
+tests/test_servicios.py::test_varias_pendientes_pregunta PASSED          [ 85%]
+tests/test_servicios.py::test_crear_factura_dos_veces_no_duplica PASSED  [ 90%]
+tests/test_servicios.py::test_correos PASSED                             [ 95%]
+tests/test_servicios.py::test_documento_recibido_no_se_repite PASSED     [100%]
+
+============================= 21 passed in 0.28s ==============================

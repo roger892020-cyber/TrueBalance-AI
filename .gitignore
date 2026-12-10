@@ -1,10 +1,73 @@
-.venv/
-__pycache__/
-*.pyc
+# ── Credenciales y configuración local (NUNCA se publican) ─────────────
+# Cada integrante tiene su propio .env con su clave de Gemini, su token de Telegram y su ID.
 .env
+.env.*
+!.env.example
+*.env
 .qbo_tokens.json
-.pytest_cache/
-evals/resultados/
+*tokens*.json
+credentials*.json
+client_secret*.json
+service_account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
+secrets/
+
+# ── Datos locales generados por la aplicación ─────────────────────────
+datos/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
 salida_correos/
-.DS_Store
+documentos_recibidos/
+pdf_demo*.pdf
+
+# ── Registros (pueden contener mensajes de la conversación) ───────────
+*.log
+logs/
+
+# ── Resultados de evaluación ──────────────────────────────────────────
+# Se generan en cada corrida y no se publican salvo que el equipo lo decida (git add -f).
+# Excepción: las evidencias de las corridas reales con Gemini del 2026-12-09, que citan los documentos
+# y una prueba automatizada (revisadas: sin credenciales).
+evals/resultados/*
+!evals/resultados/resultados-20261209-*.csv
+!evals/resultados/resultados-20261209-*.md
+!evals/resultados/resultados-20261209-*.trazas.jsonl
+
+# ── Respaldos privados ────────────────────────────────────────────────
+respaldos/
+*.bak
+*.orig
+*~
+
+# ── Entornos virtuales ────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── Python, pruebas y empaquetado ─────────────────────────────────────
+__pycache__/
+*.py[cod]
 *.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── Sistema operativo y editores ──────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/settings.json
+.idea/
+*.tmp
+*.swp

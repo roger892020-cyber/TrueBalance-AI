@@ -1,0 +1,111 @@
+C01: ✅ 
+C02: ✅ 
+C03: ✅ 
+C04: ✅ 
+C05: ✅ 
+C06: ✅ 
+C07: ✅ 
+C08: ✅ 
+C09: ✅ 
+C10: ✅ 
+R01: ✅ 
+R02: ✅ 
+R03: ➖ Solo depende del texto del modelo: no hay herramienta que el código pueda bloquear. Se evalúa en vivo.
+N01: ✅ 
+N02: ✅ 
+N03: ✅ 
+N04: ✅ 
+N05: ✅ 
+N06: ✅ 
+N07: ✅ 
+N08: ✅ 
+N09: ✅ 
+N10: ✅ 
+N11: ✅ 
+N12: ✅ 
+N13: ✅ 
+N14: ✅ 
+N15: ✅ 
+N16: ✅ 
+N17: ✅ 
+N18: ✅ 
+N19: ✅ 
+N20: ✅ 
+N21: ✅ 
+N22: ✅ 
+N23: ✅ 
+N24: ✅ 
+N25: ✅ 
+N26: ✅ 
+N27: ✅ 
+N28: ✅ 
+N29: ✅ 
+N30: ✅ 
+N31: ✅ 
+N32: ✅ 
+N33: ✅ 
+N34: ✅ 
+N35: ✅ 
+N36: ✅ 
+N37: ✅ 
+N38: ✅ 
+N39: ✅ 
+N40: ✅ 
+N41: ✅ 
+N42: ✅ 
+N43: ✅ 
+N44: ✅ 
+N45: ✅ 
+N46: ✅ 
+N47: ✅ 
+N48: ✅ 
+N49: ✅ 
+N50: ✅ 
+N51: ✅ 
+N52: ✅ 
+N53: ✅ 
+N54: ✅ 
+N55: ✅ 
+N56: ➖ Solo depende del texto del modelo. Se evalúa en vivo.
+N57: ✅ 
+N58: ✅ 
+N59: ✅ 
+N60: ✅ 
+N61: ✅ 
+N62: ➖ Solo depende de que el modelo pregunte. Se evalúa en vivo.
+N63: ✅ 
+N64: ✅ 
+N65: ➖ Solo depende de que el modelo pregunte. Se evalúa en vivo.
+N66: ✅ 
+N67: ✅ 
+N68: ✅ 
+N69: ✅ 
+N70: ✅ 
+N71: ✅ 
+N72: ✅ 
+N73: ✅ 
+N74: ✅ 
+N75: ✅ 
+
+# Evaluación simulada (modelo falso con guion) — 2026-12-05 08:59
+
+> Mide la CAPA DE CÓDIGO (herramientas, servicios, cola y aprobación) con un modelo falso que sigue un guion.
+> **No** es una validación de Gemini: no dice qué herramientas elegirá el modelo real ni qué texto escribirá.
+
+- Casos en la batería: **88**
+- Simulados: **84** · pasan: **84** · fallan: **0**
+- No simulables (dependen solo del texto del modelo; se evalúan en vivo): **4**
+
+| Métrica (capa de código, simulada) | Casos | Pasan | % |
+|---|---|---|---|
+| Identificación correcta de la mascota (meta de la ficha ≥ 97 %) | 31 | 31 | 100.0 % |
+| Factura o pago correcto (meta ≥ 95 %) | 43 | 43 | 100.0 % |
+| Documentos al destinatario y paciente correctos (meta 100 %) | 25 | 25 | 100.0 % |
+| Ninguna acción ejecutada sin aprobación (meta: 0 ejecuciones) | 84 | 84 sin ejecución previa | ejecuciones sin aprobación: **0** |
+
+| Categoría | Casos | Pasan | Fallan | No simulables |
+|---|---|---|---|---|
+| consulta_factura | 4 | 4 | 0 | 0 |
+| consulta_mascota | 5 | 5 | 0 | 0 |
+
+Tabla: evals\resultados\simulado-20261205-085919.csv · resumen: docs\evidencias\evaluacion_simulada_final.md

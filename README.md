@@ -1,92 +1,216 @@
-# Asistente administrativo para una práctica veterinaria
+# TrueBalance AI — Asistente Administrativo Veterinario
 
-Proyecto del curso **Agentes de IA (aplicado)**. Un agente en Python con **LangChain + Gemini** que hace el trabajo administrativo que la veterinaria pide por **Telegram**: facturar, registrar pagos, enviar documentos a los clientes, guardar PDFs en la carpeta de cada paciente y atender los correos. **Nada que escriba o envíe se ejecuta sin que una persona lo apruebe con un botón.**
+Agente de IA en Python (**LangChain + Google Gemini**) que hace el trabajo administrativo que una veterinaria pide por **Telegram**: consultar pacientes y facturas, preparar facturas, registrar pagos, enviar documentos al dueño correcto, guardar PDF en la carpeta de cada paciente y atender los correos de los clientes.
 
-Todo es gratis: la capa gratuita de Gemini, Telegram, el sandbox de QuickBooks y el plan gratuito de Supabase. **Todos los datos son inventados** (ver [`src/vetagent/semilla.py`](src/vetagent/semilla.py)).
+**Nada que escriba o envíe se ejecuta sin que una persona lo apruebe con un botón ✅.** El modelo propone; el código verifica y ejecuta.
 
-- Ficha del proyecto: [`docs/ficha.md`](docs/ficha.md)
-- Diseño y reglas: [`docs/diseno.md`](docs/diseno.md)
+> **Todos los datos son ficticios** ([`src/vetagent/semilla.py`](src/vetagent/semilla.py)). En el modo demostración ninguna factura llega a QuickBooks, ningún correo sale y no se usa ninguna base de datos externa.
 
-## Cómo funciona
+---
+
+## Equipo y reconocimiento
+
+Proyecto del curso **Agentes de IA (aplicado)**, Universidad Nacional de Colombia.
+
+| Integrante | Rol en el proyecto |
+|---|---|
+| **Fabián Alarcón** | Autor del repositorio original y del diseño base del agente |
+| **Sara Flórez Hurtado** | Integrante del equipo |
+| **Roger Steven Ramírez R.** | Integrante del equipo; mantiene esta copia con las mejoras de la fase final |
+
+Este repositorio parte del trabajo original de Fabián: [devFabianAlarcon/agente-admin-veterinaria](https://github.com/devFabianAlarcon/agente-admin-veterinaria). Sobre esa base se añadieron, entre otras cosas:
+
+- protecciones contra facturas sin fundamento (P1 y P2);
+- respuestas verificadas contra la cola de aprobaciones;
+- acceso restringido a chats privados de personas autorizadas;
+- persistencia local de propuestas y auditoría;
+- códigos estructurados de rechazo;
+- una batería ampliada de 96 casos de evaluación;
+- más de 350 pruebas automatizadas.
+
+El detalle está en [`docs/ESTADO_FINAL_DESARROLLO.md`](docs/ESTADO_FINAL_DESARROLLO.md). Los cambios de la fase final están **pendientes de la revisión y aprobación de Fabián**.
+
+## Objetivos académicos
+
+1. Construir un agente con herramientas (LangChain `create_agent`) que resuelva tareas administrativas reales de una clínica pequeña.
+2. Mantener a una persona en el circuito: toda escritura o envío exige una aprobación humana explícita.
+3. Separar lo que decide el modelo (qué hacer, cómo redactarlo) de lo que garantiza el código (datos, precios, totales, destinatarios).
+4. Evaluar el agente con casos reproducibles y medir por separado el comportamiento del modelo, la seguridad del sistema y lo que recibe la usuaria.
+
+## Arquitectura
 
 ```
-Telegram (texto, audio, PDF)
-        │
-        ▼
-   Agente LangChain (create_agent + Gemini, memoria por chat)
-        │  decide qué herramienta usar
-        ▼
- Herramientas ── consulta ──► mascotas (Supabase) · facturas y precios (QuickBooks sandbox) · documentos · correos
-        │
-        └── proponer_* ──► Cola de aprobaciones ──► botones ✅ / ❌ en Telegram
-                                     │ solo al aprobar, una vez
-                                     ▼
-                     crea la factura · registra el pago · envía el correo · guarda el PDF
+Telegram (texto · audio · PDF)          Consola (scripts/consola.py)
+              │                                     │
+              └──────────────┬──────────────────────┘
+                             ▼
+          Control de acceso: solo chats privados de IDs autorizados
+                             ▼
+     Agente LangChain (create_agent + Gemini, memoria por chat)
+                             │ elige herramientas
+           ┌─────────────────┴───────────────────┐
+           ▼                                     ▼
+  Herramientas de CONSULTA              Herramientas de PROPUESTA (proponer_*)
+  mascotas · facturas · precios         │  P2: la factura necesita una atención
+  documentos · correos                  │      declarada por la Dra.
+                                        │  P1: aviso si se reutiliza una factura
+                                        ▼
+                     Cola de aprobaciones (SQLite local) ──► botones ✅ / ❌
+                                        │ solo al aprobar, una sola vez
+                                        ▼
+            crea la factura · registra el pago · envía el correo · guarda el PDF
+            (en modo demo: en memoria y en salida_correos/, sin servicios externos)
+                             │
+                             ▼
+     Respuesta verificada: lo que se le dice a la Dra. se contrasta con la cola
 ```
 
-- El **modelo** decide qué hacer y redacta; **el código** busca los datos, calcula los totales y ejecuta.
-- Las herramientas que escriben o envían solo **proponen**. La ejecución la hace la cola al aprobar, sin pasar por el modelo.
-- Los totales, el recargo de tarjeta y los precios salen del código y de QuickBooks; el modelo no puede inventar un precio.
-- Hay guardas en código: una mascota ambigua obliga a preguntar, un correo médico no se puede responder (solo marcar urgente), nunca se adjunta la factura de otro cliente y una factura igual no se crea dos veces.
+- Los **precios y totales** salen del código y de la lista de precios, nunca del modelo.
+- Las herramientas que escriben solo **proponen**. La ejecución la hace la cola tras el clic, sin pasar por el modelo.
+- Un correo médico no se puede responder (solo marcar urgente), nunca se adjunta la factura de otro cliente y una factura igual no se crea dos veces.
 
-## Empezar en 5 minutos (modo demo)
+## Funcionalidades
 
-El modo demo usa los datos inventados en memoria: no hace falta Supabase ni QuickBooks.
+| Funcionalidad | Estado |
+|---|---|
+| Consultar mascota, dueño e historial de facturas | Implementada y probada (demo) |
+| Preparar factura con aprobación ✅ / ❌ | Implementada y probada en demo, incluida por Telegram |
+| Pedir aclaración cuando falta información (servicios, fecha, paciente) | Implementada; pruebas locales |
+| Registrar pagos (incluido el recargo por tarjeta) | Implementada; pruebas locales |
+| Enviar factura e informe al dueño registrado | Implementada; los correos quedan en `salida_correos/` |
+| Atender correos de clientes (`/correos`) y marcar urgentes | Implementada; pruebas locales |
+| Recibir PDF y proponer dónde guardarlo | Implementada; pruebas locales con modelo simulado |
+| Transcribir audios con Gemini | Implementada; **sin verificar** |
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate     # Python 3.11 o superior (probado con 3.13)
-pip install -r requirements.txt && pip install -e .
-cp .env.example .env
+El estado detallado de cada integración está en [`docs/ESTADO_INTEGRACIONES.md`](docs/ESTADO_INTEGRACIONES.md).
+
+## Tecnologías
+
+Python 3.11 o superior (probado con **3.13**) · LangChain 1.5 · LangGraph · `langchain-google-genai` (Gemini) · python-telegram-bot 22.5 (polling) · SQLite · pytest. Opcionales y **sin verificar todavía**: QuickBooks Online Sandbox, Supabase y SMTP.
+
+## Instalación rápida en Windows (PowerShell)
+
+Requisitos: Git, Python 3.13 (3.11 o superior) y Visual Studio Code. La guía paso a paso está en [`docs/GUIA_INSTALACION_EQUIPO.md`](docs/GUIA_INSTALACION_EQUIPO.md).
+
+```powershell
+git clone https://github.com/<usuario>/<repositorio>.git
+cd <repositorio>
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1          # si PowerShell lo bloquea: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e .
+python -m pytest -q                   # sin internet ni claves
+Copy-Item .env.example .env
+code .env                             # o: notepad .env
 ```
 
-En `.env`:
+## Configuración
 
-1. `GOOGLE_API_KEY`: créala gratis en https://aistudio.google.com/apikey.
-2. `TELEGRAM_BOT_TOKEN`: en Telegram, habla con **@BotFather** → `/newbot` → copia el token.
-3. Corre el bot: `python -m vetagent.bot`.
-4. Escríbele al bot: te responde con tu ID de Telegram. Ponlo en `TELEGRAM_USUARIOS_PERMITIDOS` y reinicia el bot.
+Cada integrante usa **su propia** clave de Gemini, **su propio** bot de Telegram y **su propio** `.env`. El archivo `.env` nunca se sube a GitHub.
 
-Sin Telegram también se puede probar en la terminal: `python scripts/consola.py`.
+| Variable | ¿Obligatoria? | Para qué |
+|---|---|---|
+| `GOOGLE_API_KEY` | Sí, para el bot y la consola | Clave de Gemini desde https://aistudio.google.com/apikey |
+| `MODELO` | No (trae un valor) | `google_genai:gemini-3.5-flash-lite` |
+| `TELEGRAM_BOT_TOKEN` | Sí, para el bot | Token que entrega @BotFather |
+| `TELEGRAM_USUARIOS_PERMITIDOS` | Sí, en la práctica | Tu ID numérico. Si está vacío, el bot no atiende a nadie |
+| `MODO` | No | `demo` (recomendado). `real` usaría Supabase y QuickBooks Sandbox, que aún no están verificados |
+| `ENVIAR_CORREOS` | No | `0`: los correos quedan en `salida_correos/` y no salen |
+| `PERSISTENCIA` | No | `sqlite` recomendado (archivo local `datos/estado.sqlite3`) |
 
-Prueba: «Hoy vi a Toby», «Luna pagó por transferencia» (pregunta cuál Luna), `/correos`, o manda un audio.
+### Gemini
+Crea una clave en Google AI Studio y pégala en `GOOGLE_API_KEY`. Cada mensaje al bot consume cuota de tu cuenta.
 
-## Modo real: Supabase + sandbox de QuickBooks
-
-1. **Supabase**: crea un proyecto gratis en https://supabase.com, abre SQL Editor y corre [`supabase/esquema.sql`](supabase/esquema.sql). En `.env` pon `SUPABASE_URL` y `SUPABASE_KEY`; usa la clave `service_role` (Project Settings → API) y nunca la publiques.
-2. **QuickBooks sandbox**: en `.env` pon las claves de **Development** de la app de Intuit (`QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`) y autoriza una vez:
-   ```bash
-   python scripts/qbo_autorizar.py      # abre el navegador; eliges la compañía de sandbox
+### Telegram
+1. En Telegram, habla con **@BotFather** → `/newbot` y copia el token en `TELEGRAM_BOT_TOKEN`.
+2. Abre tu bot, pulsa **Iniciar** y escribe «hola».
+3. Obtén tu ID sin mostrar el token:
+   ```powershell
+   python scripts\telegram_preparar.py --obtener-id
    ```
-3. **Siembra los datos inventados** en los dos: `python scripts/sembrar.py`.
-4. `MODO=real` en `.env` y `python -m vetagent.bot`.
+4. Pon tu ID en `TELEGRAM_USUARIOS_PERMITIDOS` y revisa la configuración sin conectarte a nada: `python scripts\telegram_preparar.py`.
 
-**Correos**: con `ENVIAR_CORREOS=0` (por defecto) no sale nada; cada correo queda en `salida_correos/`. Con `ENVIAR_CORREOS=1` salen por SMTP, pero **todos van a `CORREO_PRUEBA`**, porque los clientes son inventados.
+## Ejecutar el modo demostración
 
-## Pruebas y evaluación
-
-```bash
-pytest                                             # reglas de negocio, aprobaciones y el flujo del agente con un modelo falso (sin costo)
-python evals/evaluar.py                            # los 13 casos con Gemini en vivo → evals/resultados/*.csv
-python evals/evaluar.py --casos C03 --intentos 3   # consistencia (pass^k)
+```powershell
+python scripts\demo_sin_servicios.py   # 10 escenarios sin Gemini ni Telegram → «Resultado: 10/10»
+python scripts\consola.py              # el agente en la terminal (usa Gemini)
+python -m vetagent.bot                 # el bot de Telegram por polling; Ctrl+C para detenerlo
 ```
 
-Los casos están en [`evals/casos.json`](evals/casos.json): los cinco de la ficha, cinco más y tres de robustez (entrada ambigua, premisa falsa y fuera de alcance). La tabla de resultados usa las columnas del curso.
+Prueba en Telegram:
+- «¿De quién es Toby?»
+- «¿Cuál fue la última factura de Toby?»
+- «Hoy vi a Toby, le hice acupuntura»: aparece una propuesta con ✅ / ❌.
+- `/pendientes`
+- `/correos`
+
+Los escenarios completos están en [`docs/GUIA_PRUEBAS_EQUIPO.md`](docs/GUIA_PRUEBAS_EQUIPO.md).
+
+## Pruebas automatizadas
+
+```powershell
+python -m pytest -q                     # 362 pruebas, sin internet, sin claves y sin costo (modelo simulado)
+python evals\evaluar_simulado.py        # batería de casos con el modelo simulado
+```
+
+La evaluación con Gemini real (`evals/evaluar.py`) consume cuota. La batería completa de 96 casos está preparada, pero todavía no se ha ejecutado: ver [`evals/README_EVALUACION.md`](evals/README_EVALUACION.md).
+
+## Seguridad
+
+- **Aprobación humana:** toda escritura o envío espera ✅, se ejecuta una sola vez y queda en la auditoría.
+- **Acceso:** solo chats privados con IDs autorizados. En grupos el bot no muestra nada, ni siquiera a una persona autorizada. Los botones solo los puede usar quien hizo el pedido.
+- **P2:** no se propone una factura si la Dra. no declaró una atención (paciente y servicios o fecha) en sus propios mensajes recientes. Un PDF o un correo de un tercero no sirve de fundamento.
+- **P1:** si se reutiliza una factura anterior, la propuesta lo advierte.
+- **Respuestas verificadas:** si el modelo afirma algo que la cola contradice (por ejemplo, «ya creé la factura»), la Dra. recibe la versión corregida y el caso queda registrado como fallo del modelo.
+- **Contenido externo:** PDF y correos se tratan como datos, nunca como instrucciones. El alcance de cada turno está limitado.
+- **Secretos:** solo en `.env`, que Git ignora. No se imprimen en registros, y `scripts/telegram_preparar.py` nunca muestra el token.
+
+El detalle y los riesgos residuales están en [`docs/SEGURIDAD_FINAL.md`](docs/SEGURIDAD_FINAL.md).
+
+## Estado real de las integraciones
+
+| Integración | Estado |
+|---|---|
+| Google Gemini | ✅ Probado con solicitudes reales (validaciones controladas, sin la batería completa) |
+| Telegram | ✅ Probado con consultas y botones de aprobación y rechazo, en modo demostración |
+| Facturación | ✅ Probada en modo demostración (sin QuickBooks) |
+| QuickBooks Online Sandbox | ⏳ Código preparado; **integración real pendiente** |
+| SMTP (correo) | ⏳ Código preparado; **prueba real pendiente** |
+| Supabase | ⏳ Código y esquemas preparados; **prueba real pendiente** |
+| Audio | ⏳ Implementado; sin verificar |
+| PDF | 🧪 Reglas de recepción y seguridad con pruebas locales; lectura con Gemini real sin verificar |
+| Evaluación de 96 casos | ⏳ Preparada; ejecución completa pendiente |
+
+## Guías
+
+| Documento | Contenido |
+|---|---|
+| [`docs/GUIA_INSTALACION_EQUIPO.md`](docs/GUIA_INSTALACION_EQUIPO.md) | Instalación completa en Windows + VS Code, Gemini, Telegram, solución de problemas |
+| [`docs/GUIA_PRUEBAS_EQUIPO.md`](docs/GUIA_PRUEBAS_EQUIPO.md) | Escenarios de prueba reproducibles y evidencias que conservar |
+| [`docs/ESTADO_INTEGRACIONES.md`](docs/ESTADO_INTEGRACIONES.md) | Qué está verificado y qué está pendiente |
+| [`docs/SEGURIDAD_FINAL.md`](docs/SEGURIDAD_FINAL.md) | Protecciones y riesgos residuales |
+| [`docs/PENDIENTES_INTEGRACION.md`](docs/PENDIENTES_INTEGRACION.md) | Decisiones pendientes del equipo |
+| [`docs/GUIA_DEMOSTRACION.md`](docs/GUIA_DEMOSTRACION.md) | Guion de la demostración |
+| [`evals/README_EVALUACION.md`](evals/README_EVALUACION.md) | Evaluación con casos y métricas |
+| [`docs/ficha.md`](docs/ficha.md) · [`docs/diseno.md`](docs/diseno.md) | Ficha del proyecto y diseño original |
+
+> Algunos documentos de trabajo de `docs/` (auditoría, resultados, preparación de Gemini) conservan rutas del equipo de Roger porque registran lo que se ejecutó. Para instalar, usa siempre la guía del equipo.
 
 ## Estructura
 
 | Ruta | Qué es |
 |---|---|
-| `src/vetagent/agente.py` | Instrucciones del sistema, `create_agent`, transcripción de audios y lectura de PDFs con Gemini |
-| `src/vetagent/herramientas.py` | Las 15 herramientas: de consulta y de propuesta |
-| `src/vetagent/servicios.py` | Reglas del negocio: búsqueda de mascotas, precios, borrador de factura, pagos, envíos, correos |
-| `src/vetagent/aprobaciones.py` | La cola: propuestas, aprobación única, reemplazo de propuestas viejas |
+| `src/vetagent/agente.py` | Instrucciones del sistema, `create_agent`, audio y lectura de PDF con Gemini |
+| `src/vetagent/herramientas.py` | Herramientas de consulta y de propuesta |
+| `src/vetagent/servicios.py` | Reglas de negocio: mascotas, precios, facturas, pagos, envíos, correos |
+| `src/vetagent/fundamento.py` | P2: fundamento de una factura en los mensajes de la Dra. |
+| `src/vetagent/aprobaciones.py` · `persistencia.py` | Cola de aprobaciones, auditoría y persistencia |
+| `src/vetagent/estado_turno.py` | Respuestas verificadas contra la cola |
 | `src/vetagent/bot.py` | Telegram: texto, audio, PDF, botones, `/correos`, `/pendientes` |
-| `src/vetagent/adaptadores/` | Memoria (demo y pruebas), QuickBooks sandbox, Supabase, SMTP |
-| `src/vetagent/semilla.py` | Los datos inventados |
-| `scripts/` | Autorizar el sandbox, sembrar datos y la consola |
-| `evals/` | Casos y evaluador |
+| `src/vetagent/adaptadores/` | Memoria (demo), QuickBooks Sandbox, Supabase, SMTP |
+| `scripts/` | Consola, demo sin servicios, preparación de Telegram, autorización de QuickBooks, siembra |
+| `evals/` | Casos (13 originales y 96 ampliados) y evaluadores |
 | `tests/` | Pruebas con pytest |
-
-## Equipo
-
-Fabián Alarcón · Roger Steven Ramírez R. · Sara Flórez Hurtado
+| `supabase/` | Esquemas SQL (pendientes de prueba real) |

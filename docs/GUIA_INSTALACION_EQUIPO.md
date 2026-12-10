@@ -1,0 +1,223 @@
+# Guía de instalación para el equipo — TrueBalance AI
+
+Para: Fabián, Sara, Roger y cualquier estudiante que quiera ejecutar el proyecto en **Windows + Visual Studio Code**.
+
+Todos los comandos son de **PowerShell**, la terminal por defecto de VS Code en Windows. Donde dice `<repositorio>` o `<usuario>`, pon el nombre real.
+
+> **Regla de oro:** las claves y los tokens solo van en tu archivo `.env` local. Nunca en el código, en un documento, en un chat, en una captura de pantalla ni en un commit.
+
+---
+
+## A. Requisitos
+
+| Necesitas | Dónde | Comprobación |
+|---|---|---|
+| **Git** | https://git-scm.com/download/win (opciones por defecto) | `git --version` |
+| **Python 3.13** (sirve 3.11 o superior; el proyecto se probó con 3.13.5) | https://www.python.org/downloads/ Marca **«Add python.exe to PATH»** | `py -3.13 --version` |
+| **Visual Studio Code** | https://code.visualstudio.com/ + extensión **Python** (Microsoft) | `code --version` |
+| Cuenta de **GitHub** | https://github.com | Para clonar el repositorio |
+| Cuenta de **Google** | https://aistudio.google.com | Para tu clave de Gemini |
+| Cuenta de **Telegram** | App móvil o https://desktop.telegram.org | Para crear tu bot |
+
+Abre una terminal nueva después de instalar, para que tome el PATH.
+
+---
+
+## B. Descargar el proyecto
+
+```powershell
+cd $HOME\Documents
+git clone https://github.com/<usuario>/<repositorio>.git
+cd <repositorio>
+code .
+```
+
+En VS Code abre la terminal con **Terminal → New Terminal** (`Ctrl+ñ` o `` Ctrl+` ``). Debe abrirse ya en la carpeta del proyecto.
+
+---
+
+## C. Crear el entorno virtual
+
+Cada integrante crea su propio entorno dentro de la carpeta del proyecto (`.venv`, que Git ignora).
+
+```powershell
+# 1. Crear el entorno
+py -3.13 -m venv .venv
+
+# 2. Activarlo (el prompt empieza a mostrar «(.venv)»)
+.\.venv\Scripts\Activate.ps1
+#    Si aparece «la ejecución de scripts está deshabilitada», permítelo solo en esta ventana y repite:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+
+# 3. Instalar dependencias y el propio proyecto (paquete «vetagent», modo editable)
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e .
+
+# 4. Comprobar
+python --version                                   # Python 3.13.x
+python -c "import vetagent, telegram, langchain; print('OK', telegram.__version__)"
+python -m pytest -q                                # esperado: 362 passed (sin internet ni claves)
+```
+
+En VS Code elige el intérprete: `Ctrl+Shift+P` → **Python: Select Interpreter** → el que dice `.venv`.
+
+**Consola de Windows y emojis:** para que la terminal muestre ✅, ❌ y tildes, ejecuta una vez por ventana:
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+```
+
+Cada vez que abras una terminal nueva, activa otra vez el entorno con `.\.venv\Scripts\Activate.ps1`.
+
+---
+
+## D. Configurar el archivo `.env`
+
+```powershell
+Copy-Item .env.example .env
+code .env
+```
+
+`.env.example` es la plantilla pública, sin secretos. `.env` es tu copia privada, y Git la ignora. Estas son las variables que usa el código ([`src/vetagent/config.py`](../src/vetagent/config.py)):
+
+| Variable | ¿Obligatoria? | Valor recomendado | Qué hace |
+|---|---|---|---|
+| `GOOGLE_API_KEY` | **Sí**, para el bot y la consola | tu clave (sección E) | Acceso a Gemini. **Secreta** |
+| `MODELO` | No | `google_genai:gemini-3.5-flash-lite` | Modelo de Gemini, con el prefijo `google_genai:` |
+| `TELEGRAM_BOT_TOKEN` | **Sí**, para el bot | tu token (sección F) | Identidad de tu bot. **Secreto** |
+| `TELEGRAM_BOT_USERNAME` | No (recomendada) | username de tu bot, sin `@` | Solo la usa `scripts/telegram_preparar.py` para confirmar que el token es del bot correcto |
+| `TELEGRAM_USUARIOS_PERMITIDOS` | **Sí**, en la práctica | tu ID numérico | Quién puede usar el bot. Si está vacío, no atiende a nadie. Varios IDs se separan con coma |
+| `MODO` | No | `demo` | `demo`: datos ficticios en memoria. `real` usa Supabase y QuickBooks Sandbox (pendientes; no lo uses) |
+| `ENVIAR_CORREOS` | No | `0` | `0`: los correos se guardan en `salida_correos/` y no salen |
+| `PERSISTENCIA` | No | `sqlite` | Guarda propuestas y auditoría en `datos/estado.sqlite3` (local, ignorado por Git) |
+| `URGENTE_REQUIERE_APROBACION` | No | `1` | Política de la copia de demostración |
+| `ZONA_HORARIA` | No | `America/New_York` | Fecha «de hoy» de la clínica (ver H.9) |
+| `PROPUESTA_VIGENCIA_HORAS`, `PDF_MAX_MB`, `RUTA_ESTADO`, `EMPRESA`, `TARIFA_TARJETA` | No | dejar como están | Ajustes de demostración |
+| `SUPABASE_*`, `QBO_*`, `EMAIL_*`, `CORREO_PRUEBA` | No | **vacías** | Integraciones pendientes; no se usan en modo demo |
+
+Si falta una variable obligatoria, el programa se detiene y dice **cuál** falta. Nunca muestra valores.
+
+---
+
+## E. Configurar Gemini
+
+1. Entra a https://aistudio.google.com/apikey con tu cuenta de Google.
+2. **Create API key**. Si te lo pide, elige o crea un proyecto.
+3. Copia la clave y pégala en `.env`, en la línea `GOOGLE_API_KEY=`, sin comillas ni espacios. Guarda el archivo.
+4. No la compartas. Cada mensaje que se envía al bot consume cuota de **tu** cuenta.
+
+**Verificar el nombre del modelo.** El proyecto usa `gemini-3.5-flash-lite`. Los modelos disponibles cambian con el tiempo y según la cuenta. Para comprobarlo:
+
+- Revisa la lista de modelos de tu cuenta en AI Studio o en https://ai.google.dev/gemini-api/docs/models.
+- O consulta la lista desde Python. Esto hace **una llamada de lectura** a Google con tu clave, sin generar texto:
+  ```powershell
+  python -c "from dotenv import load_dotenv; load_dotenv(); from google import genai; print([m.name for m in genai.Client().models.list() if 'flash' in m.name])"
+  ```
+
+Si tu cuenta no tiene ese modelo, cambia `MODELO=google_genai:<nombre-del-modelo>` en `.env`, conservando el prefijo `google_genai:`. Avisa al equipo: los resultados de evaluación dependen del modelo.
+
+---
+
+## F. Configurar Telegram
+
+**Por qué cada uno necesita su propio bot y su propio `.env`:**
+- Un token solo admite **un programa leyendo a la vez** (polling). Si dos personas arrancan el mismo bot, chocan («Conflict»).
+- El token da control total del bot: compartirlo es compartir el bot.
+- El bot solo atiende los IDs de tu `.env`. Así pruebas sin mezclar conversaciones ni propuestas con otra persona.
+
+**Pasos:**
+
+1. En Telegram, busca **@BotFather**. Es el oficial, con insignia azul de verificación.
+2. Envía `/newbot`.
+3. Escribe un **nombre** visible, por ejemplo `TrueBalance Sara`.
+4. Escribe un **username** que termine en `bot`, por ejemplo `TrueBalanceSara_bot`. Debe ser único.
+5. BotFather responde con el **token** (`123456789:AA...`). No lo pegues en ningún chat.
+6. Pégalo en `.env`, en `TELEGRAM_BOT_TOKEN=`, y guarda.
+7. Abre tu bot (el enlace `t.me/<username>` que dio BotFather), pulsa **Iniciar** y escribe «hola». Por ahora el bot no contesta, porque todavía no está corriendo.
+8. Obtén tu ID numérico:
+   ```powershell
+   python scripts\telegram_preparar.py --obtener-id
+   ```
+   El script hace solo dos lecturas a la API de Telegram (`getMe` y `getUpdates`). Muestra el ID, el nombre y el @usuario de quienes escribieron al bot **por chat privado**. No envía mensajes, no consume los mensajes y **nunca muestra el token**.
+
+   > Recomendado: pon en `.env` `TELEGRAM_BOT_USERNAME=<username de tu bot, sin @>`. El script comprueba que el token sea de ese bot y, si no coincide, se detiene sin consultar nada más. Si lo dejas vacío, solo muestra de qué bot es el token.
+9. Copia tu número en `.env`, en `TELEGRAM_USUARIOS_PERMITIDOS=` (por ejemplo `TELEGRAM_USUARIOS_PERMITIDOS=123456789`).
+10. Valida la configuración sin conectarte a nada:
+    ```powershell
+    python scripts\telegram_preparar.py
+    ```
+    Debe decir: token «configurado, formato válido», `1 ID(s)`, `GOOGLE_API_KEY: configurada`, `MODO: demo` y `ENVIAR_CORREOS: 0`.
+11. Inicia el bot:
+    ```powershell
+    $env:PYTHONIOENCODING = "utf-8"
+    python -m vetagent.bot
+    ```
+    Verás «Bot en marcha (modo demo, …)». Escríbele `/start` en Telegram.
+12. Para detenerlo, pulsa **Ctrl+C** en la terminal.
+
+**Reglas de acceso** (implementadas en [`src/vetagent/bot.py`](../src/vetagent/bot.py)):
+- Solo responde en **chats privados** con IDs autorizados.
+- En grupos y canales no muestra nada, ni siquiera a una persona autorizada.
+- Los botones ✅ / ❌ solo funcionan para quien hizo el pedido.
+
+---
+
+## G. Pruebas de funcionamiento (modo demostración)
+
+Con el bot corriendo, escribe en tu chat privado. La guía [`GUIA_PRUEBAS_EQUIPO.md`](GUIA_PRUEBAS_EQUIPO.md) trae los escenarios completos y qué evidencia guardar.
+
+| # | Envía | Esperado |
+|---|---|---|
+| 1 | `¿De quién es Toby?` | Laura Gómez. Sin botones |
+| 2 | `¿Cuál fue la última factura de Toby?` | 20-nov-2026: acupuntura $120 + láser $45 = **$165.00**, pagada. Sin botones |
+| 3 | `Hoy vi a Toby, le hice acupuntura` | Propuesta 🧾 con paciente, servicios y total, y botones ✅ Aprobar / ❌ Rechazar. **Nada creado todavía** |
+| 4 | Pulsa **❌ Rechazar** | La propuesta queda rechazada. El agente pregunta qué cambiar. No se crea factura |
+| 5 | `Hoy vi a Toby, le hice acupuntura y láser` | Nueva propuesta con dos líneas ($165.00) y botones |
+| 6 | Pulsa **✅ Aprobar** | Mensaje de factura creada, con su número. Un segundo clic no la duplica |
+| 7 | `¿Cuál fue la última factura de Toby?` | La factura de hoy |
+
+**Importante:**
+- En modo demostración las facturas viven **en memoria**. No se registran en QuickBooks ni en ningún sistema real.
+- Al reiniciar el bot, los datos de la clínica vuelven al estado inicial ficticio. La cola de propuestas y la auditoría sí se conservan en `datos/estado.sqlite3`.
+- La fecha «hoy» del bot es la fecha real del equipo. El evaluador usa una fecha fija (2026-12-04).
+
+Sin Telegram, los mismos mensajes funcionan en la terminal con `python scripts\consola.py` (comandos `/ok <id>`, `/no <id>`, `/pendientes`, `/salir`). Para una prueba sin Gemini ni Telegram: `python scripts\demo_sin_servicios.py` → «Resultado: 10/10».
+
+---
+
+## H. Solución de problemas
+
+| # | Síntoma | Causa probable | Solución |
+|---|---|---|---|
+| H.1 | `telegram_preparar.py` dice «Telegram rechazó el token» o el bot falla con `InvalidToken` | Token mal copiado (espacios, comillas, incompleto) o revocado | Vuelve a copiarlo de BotFather. Si lo expusiste, `/revoke` en BotFather y usa el nuevo |
+| H.2 | El script dice «El token es del bot @X, no de @…» | `TELEGRAM_BOT_USERNAME` no coincide con el bot del token | Corrige el username o el token en `.env` (F.8) |
+| H.3 | El bot responde «Este asistente es privado» o «Tu ID de Telegram es …» | Tu ID no está en `TELEGRAM_USUARIOS_PERMITIDOS` | Pon el número exacto (sin espacios raros) y **reinicia** el bot |
+| H.4 | El bot responde «solo atiende chats privados» | Le escribiste en un grupo | Escríbele en el chat privado del bot |
+| H.5 | El bot no responde nada | El bot no está corriendo, escribes a otro bot o Gemini falló | Revisa la terminal: debe decir «Bot en marcha». Comprueba el username |
+| H.6 | `Conflict: terminated by other getUpdates request` | El mismo token se está leyendo en otra terminal u otra PC, o `--obtener-id` corre mientras el bot está activo | Detén la otra instancia (Ctrl+C) y espera unos segundos. Un token, un programa |
+| H.7 | Error `429`, `RESOURCE_EXHAUSTED` o «quota» | Cuota de Gemini agotada | Espera a que se renueve o revisa tu cuota en AI Studio. No compartas claves para «sumar» cuota |
+| H.8 | `404`, `NOT_FOUND` o «model not found» | El modelo no existe para tu cuenta | Verifica el nombre (sección E) y ajusta `MODELO` |
+| H.9 | Aviso «No se encontró la zona horaria America/New_York» | Windows no trae la base de zonas horarias (`tzdata`) | Es solo un aviso: se usa la fecha local del equipo. Para usar la zona configurada: `pip install tzdata` (opcional, no está en `requirements.txt`) |
+| H.10 | `ModuleNotFoundError: No module named 'vetagent'` (o `telegram`, `langchain`…) | Entorno sin activar, o faltó `pip install -e .` | Activa `.venv` y repite `pip install -r requirements.txt` y `pip install -e .` |
+| H.11 | `py` no se reconoce, o se usa otra versión de Python | Python no está en el PATH | Reinstala Python con «Add to PATH», o usa la ruta completa de `python.exe` |
+| H.12 | `Activate.ps1 no se puede cargar` | Política de ejecución de PowerShell | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` (solo esa ventana) |
+| H.13 | VS Code usa otro Python (las importaciones salen en rojo) | Intérprete equivocado | `Ctrl+Shift+P` → Python: Select Interpreter → `.venv` |
+| H.14 | Caracteres raros o `UnicodeEncodeError` en la terminal | La consola de Windows usa cp1252 | `$env:PYTHONIOENCODING = "utf-8"` |
+| H.15 | «Faltan variables en .env: …» | Variable obligatoria vacía | Complétala. El mensaje dice el nombre, nunca el valor |
+
+---
+
+## I. Integraciones pendientes
+
+QuickBooks Online Sandbox, SMTP y Supabase tienen código preparado, pero **no se han verificado con servicios reales**. No cambies `MODO=real` ni `ENVIAR_CORREOS=1` sin acordarlo con el equipo. El estado completo está en [`ESTADO_INTEGRACIONES.md`](ESTADO_INTEGRACIONES.md) y las decisiones pendientes en [`PENDIENTES_INTEGRACION.md`](PENDIENTES_INTEGRACION.md).
+
+## J. Antes de hacer commit
+
+```powershell
+git status                     # .env, datos/ y salida_correos/ NO deben aparecer
+git check-ignore -v .env       # debe indicar la regla de .gitignore que lo excluye
+```
+
+Si una clave llega a GitHub por error, **revócala de inmediato** (BotFather `/revoke`, AI Studio) y avisa al equipo. Borrarla del repositorio no basta.

@@ -10,6 +10,7 @@ from ..dinero import redondear
 from ..modelos import Correo, CorreoSaliente, Documento, Dueno, Factura, Linea, Mascota, Producto
 from ..archivos import nombre_documento, ruta_documento
 from ..pdf_simple import pdf_de_texto
+from ..seguridad import nombre_archivo_seguro
 
 
 def _duenos() -> dict[int, Dueno]:
@@ -41,6 +42,8 @@ class ContabilidadEnMemoria:
         self._facturas: dict[str, Factura] = {}
         self.enviadas: list[tuple[str, str]] = []
         self.pagos: list[tuple[str, float, str]] = []
+        # Idempotencia por id de operación (como el «requestid» de QuickBooks): repetir la misma operación no duplica.
+        self._operaciones: dict[str, object] = {}
         for f in semilla.FACTURAS:
             lineas = [Linea(por_clave[c], self._productos[por_clave[c]].nombre, q, p) for c, q, p in f["lineas"]]
             fac = self.crear_factura(f"C{f['dueno_id']}", f["fecha"], f["memo"], lineas, email=emails[f["dueno_id"]])
@@ -56,17 +59,26 @@ class ContabilidadEnMemoria:
     def factura(self, factura_id: str) -> Factura | None:
         return self._facturas.get(factura_id)
 
-    def crear_factura(self, cliente_id: str, fecha: str, memo: str, lineas: list[Linea], email: str = "") -> Factura:
+    def crear_factura(self, cliente_id: str, fecha: str, memo: str, lineas: list[Linea], email: str = "",
+                      id_operacion: str | None = None) -> Factura:
+        if id_operacion and id_operacion in self._operaciones:
+            return self._facturas[self._operaciones[id_operacion]]
         n = len(self._facturas) + 1
         total = redondear(sum(l.importe for l in lineas))
         fac = Factura(str(100 + n), f"2026-{n:03d}", cliente_id, fecha, memo, tuple(lineas), total, total, email)
         self._facturas[fac.id] = fac
+        if id_operacion:
+            self._operaciones[id_operacion] = fac.id
         return fac
 
-    def registrar_pago(self, factura: Factura, monto: float, nota: str) -> str:
+    def registrar_pago(self, factura: Factura, monto: float, nota: str, id_operacion: str | None = None) -> str:
+        if id_operacion and id_operacion in self._operaciones:
+            return str(self._operaciones[id_operacion])
         actual = self._facturas[factura.id]
         self._facturas[factura.id] = Factura(**{**actual.__dict__, "saldo": redondear(actual.saldo - monto)})
         self.pagos.append((factura.id, monto, nota))
+        if id_operacion:
+            self._operaciones[id_operacion] = f"P{len(self.pagos)}"
         return f"P{len(self.pagos)}"
 
     def enviar_factura(self, factura_id: str, email: str) -> None:
@@ -135,12 +147,13 @@ class CarteroArchivo:
         self.enviados.append(correo)
         if self.carpeta is None:
             return "simulado"
+        # Auditoría: nombres válidos en Windows («|» no se permite) y sin separadores de carpeta (el remitente es externo).
         self.carpeta.mkdir(parents=True, exist_ok=True)
-        marca = datetime.now().strftime("%Y%m%d-%H%M%S")
-        base = self.carpeta / f"{marca}-{correo.para}"
-        base.with_suffix(".json").write_text(json.dumps({"para": correo.para, "asunto": correo.asunto, "cuerpo": correo.cuerpo,
-                                                         "adjuntos": [a.nombre for a in correo.adjuntos]}, ensure_ascii=False, indent=2))
+        marca = f"{datetime.now():%Y%m%d-%H%M%S}-{len(self.enviados):03d}"  # dos correos en el mismo segundo no se pisan
+        registro = self.carpeta / nombre_archivo_seguro(f"{marca}-{correo.para}.json")
+        registro.write_text(json.dumps({"para": correo.para, "asunto": correo.asunto, "cuerpo": correo.cuerpo,
+                                        "adjuntos": [a.nombre for a in correo.adjuntos]}, ensure_ascii=False, indent=2), encoding="utf-8")
         for a in correo.adjuntos:
-            (self.carpeta / f"{marca}-{a.nombre.replace('/', '-')}").write_bytes(a.contenido)
-        return f"guardado en {base.with_suffix('.json').name} (no salió)"
+            (self.carpeta / nombre_archivo_seguro(f"{marca}-{a.nombre}")).write_bytes(a.contenido)
+        return f"guardado en {registro.name} (no salió)"
 

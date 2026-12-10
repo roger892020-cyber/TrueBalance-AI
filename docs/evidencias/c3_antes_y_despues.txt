@@ -1,0 +1,13 @@
+Línea base de C-3 con el código de la copia ANTES de la fase final (2026-12-09), script docs/evidencias/sondeo_llamadas_paralelas.py
+(modelo falso que pide proponer_pago y proponer_envio_documentos en el MISMO mensaje; LangGraph las ejecuta en paralelo):
+
+  corrida 1: envío rechazado en 11/30 corridas
+  corrida 2: envío rechazado en 15/30 corridas
+
+La cifra varía entre corridas porque depende del orden en que los hilos ejecutan las dos herramientas (carrera).
+La auditoría había medido 18/30 con el código original.
+
+DESPUÉS de la corrección de C-3 (mismo script, 2026-12-09):
+  pago+envío en el MISMO mensaje (llamadas paralelas): envío rechazado en 0/30 corridas
+  pago+envío en el MISMO mensaje (llamadas paralelas): envío rechazado en 0/30 corridas
+  pago+envío en el MISMO mensaje (llamadas paralelas): envío rechazado en 0/30 corridas

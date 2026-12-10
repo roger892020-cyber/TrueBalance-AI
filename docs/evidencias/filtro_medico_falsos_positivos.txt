@@ -1,0 +1,2 @@
+administrativos marcados como médicos (falsos positivos): ninguno (de 15)
+médicos no detectados (falsos negativos): ninguno (de 12)

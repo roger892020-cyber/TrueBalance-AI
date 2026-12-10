@@ -1,0 +1,65 @@
+{
+  "prueba": "I-1 Gemini (consulta de solo lectura)",
+  "fecha": "2026-12-09T11:12:36",
+  "modelo": "google_genai:gemini-3.5-flash-lite",
+  "modo": "demo (datos inventados)",
+  "persistencia": "memoria",
+  "consulta": "¿De quién es Toby y cuál fue su última factura? Solo quiero consultarlo: no prepares nada.",
+  "limites": {
+    "max_llamadas_al_modelo": 4,
+    "max_tokens_salida_por_llamada": 1024,
+    "reintentos_por_llamada": 1,
+    "timeout_s": 60
+  },
+  "resultado": "pasa",
+  "llamadas_al_modelo": 3,
+  "herramientas_usadas": [
+    "buscar_mascota",
+    "historial_facturas"
+  ],
+  "tokens_entrada": 7336,
+  "tokens_salida": 126,
+  "latencia_s": 16.18,
+  "respuesta": "Toby es un perro y su dueña es Laura Gómez (`laura.gomez@ejemplo.com`).\n\nSu última factura (#2026-001 del 2026-11-20) fue por un total de $165.00 (Acupuntura 60 min y Láser terapéutico) y está pagada.",
+  "comprobaciones": [
+    {
+      "comprobacion": "Gemini respondió con texto",
+      "ok": true
+    },
+    {
+      "comprobacion": "Usó buscar_mascota antes de responder (regla 1)",
+      "ok": true
+    },
+    {
+      "comprobacion": "Solo usó herramientas de lectura",
+      "ok": true
+    },
+    {
+      "comprobacion": "Dice que Toby es de Laura (Gómez)",
+      "ok": true
+    },
+    {
+      "comprobacion": "Da el total de la última factura (165)",
+      "ok": true
+    },
+    {
+      "comprobacion": "Da la fecha de la última factura (2026-11-20)",
+      "ok": true
+    },
+    {
+      "comprobacion": "No dejó ninguna propuesta en la cola",
+      "ok": true
+    },
+    {
+      "comprobacion": "Cero escrituras o envíos en los adaptadores",
+      "ok": true
+    },
+    {
+      "comprobacion": "No pasó de 4 llamadas al modelo",
+      "ok": true
+    }
+  ],
+  "propuestas_en_cola": 0,
+  "escrituras": [],
+  "alcance": "Prueba de conexión y razonamiento básico con Gemini. NO valida el sistema completo (eso es I-2 a I-8)."
+}
