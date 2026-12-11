@@ -10,7 +10,7 @@
 | `resultados/` | CSV y resúmenes de cada corrida (fuera de git). |
 
 ```powershell
-$py = "C:\Users\roger\venvs\truebalance\Scripts\python.exe"
+$py = "<entorno-virtual>\Scripts\python.exe"
 & $py evals\evaluar_simulado.py                                   # gratis, local
 & $py evals\evaluar.py --archivo casos_ampliados.json --pausa 6   # Gemini en vivo (consume cuota)
 ```

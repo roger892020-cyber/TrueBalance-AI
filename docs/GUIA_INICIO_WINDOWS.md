@@ -1,5 +1,7 @@
 # Guía de inicio en Windows — TrueBalance
 
+> **Documento histórico** (2026-12-09). Para instalar usa [`GUIA_INSTALACION_EQUIPO.md`](GUIA_INSTALACION_EQUIPO.md); para configurar integraciones, [`GUIA_CONFIGURACION_INTEGRACIONES.md`](GUIA_CONFIGURACION_INTEGRACIONES.md). Las secciones 5 y 6 describen una configuración anterior a `MODO=supabase`.
+
 Para: Fabián · Sara · Roger. Copia de trabajo del grupo (sin commits ni push).
 Fecha: 2026-12-09. Todos los comandos son de **PowerShell** y usan las rutas reales del proyecto.
 
@@ -9,11 +11,11 @@ Fecha: 2026-12-09. Todos los comandos son de **PowerShell** y usan las rutas rea
 
 ## 1. Abrir el proyecto y elegir el entorno virtual
 
-El entorno aislado del proyecto es `C:\Users\roger\venvs\truebalance` (Python 3.13). Ya tiene instaladas las dependencias de `requirements.txt` y el paquete `vetagent` en modo editable, apuntando a esta copia.
+El entorno aislado del proyecto es `<entorno-virtual>` (Python 3.13). Ya tiene instaladas las dependencias de `requirements.txt` y el paquete `vetagent` en modo editable, apuntando a esta copia.
 
 ```powershell
-cd C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria
-$py = "C:\Users\roger\venvs\truebalance\Scripts\python.exe"
+cd <proyecto>
+$py = "<entorno-virtual>\Scripts\python.exe"
 $env:PYTHONIOENCODING = "utf-8"          # para que la consola de Windows muestre ✅, ❌ y tildes
 & $py --version                          # Python 3.13.x
 ```
@@ -21,12 +23,12 @@ $env:PYTHONIOENCODING = "utf-8"          # para que la consola de Windows muestr
 **Opcional: activar el entorno** (así `python` apunta a él):
 
 ```powershell
-& C:\Users\roger\venvs\truebalance\Scripts\Activate.ps1
+& <entorno-virtual>\Scripts\Activate.ps1
 # Si PowerShell lo bloquea por la política de ejecución, solo para esta ventana:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-**En VS Code:** `Ctrl+Shift+P` → «Python: Select Interpreter» → «Enter interpreter path…» → `C:\Users\roger\venvs\truebalance\Scripts\python.exe`.
+**En VS Code:** `Ctrl+Shift+P` → «Python: Select Interpreter» → «Enter interpreter path…» → `<entorno-virtual>\Scripts\python.exe`.
 
 No instales paquetes fuera de este entorno. Si hiciera falta reinstalar: `& $py -m pip install -r requirements.txt` y `& $py -m pip install -e .`.
 
@@ -103,10 +105,10 @@ Solo el **sandbox** (`sandbox-quickbooks.api.intuit.com`); el código no tiene U
 & $py scripts\qbo_autorizar.py
 ```
 
-4. Sembrar los datos inventados (QuickBooks y Supabase; se puede repetir sin duplicar):
+4. Sembrar los datos inventados (QuickBooks y Supabase; se puede repetir sin duplicar). Exige `MODO=real` y la confirmación explícita. Sin opciones, el script solo muestra la ayuda:
 
 ```powershell
-& $py scripts\sembrar.py
+& $py scripts\sembrar.py --quickbooks-sandbox --confirmar ESCRIBIR-EN-QUICKBOOKS-SANDBOX
 ```
 
 > Pendiente de autorización y credenciales: ninguno de estos pasos se ha ejecutado todavía.

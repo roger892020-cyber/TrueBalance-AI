@@ -1,0 +1,46 @@
+# Evidencia de la sesión real de validación 10c–10h (2026-12-10)
+# Extraída en modo SOLO LECTURA de archivos locales del equipo de Roger y de una lectura de control de Supabase.
+# Se omitieron chat_id, usuario_id, la URL del proyecto y cualquier credencial.
+# Lo que NO está en ningún archivo se marca como «reportado por el usuario».
+
+## 1. Fotos de la tabla documentos y de Storage (scripts/supabase_documentos.py --guardar)
+# Fuente: datos/validacion/antes.json (19:20:40) y datos/validacion/despues_aprobacion.json (19:29:52). Hora local.
+antes.json               filas=7  archivos=7  ids=[1..7]
+despues_aprobacion.json  filas=8  archivos=8  ids=[1..8]
+diferencia               1 fila nueva y 1 archivo nuevo; las filas 1–7 no cambian
+fila nueva               id=8 · mascota_id=1 (Toby) · tipo=informe_medico · fecha=2026-12-01
+                         archivo=mascota-1/informe_medico/2026-12-01-fde769.pdf
+
+## 2. Auditoría local de la cola de aprobaciones (datos/estado.sqlite3, tabla auditoria; chat_id omitido)
+n=9   2026-12-10T19:25:38  propuesta  a1a843a8  documento
+n=10  2026-12-10T19:28:16  aprobada   a1a843a8  documento
+n=11  2026-12-10T19:28:20  hecha      a1a843a8  documento
+# La propuesta a1a843a8 figura en la tabla propuestas con estado «hecha» y el resultado
+# «Guardado en Toby Gómez/Medical Notes/Toby Gómez | Medical Notes | TrueBalance | 2026-12-01.pdf.»
+# No hay ninguna propuesta posterior a a1a843a8 (10e no creó una nueva).
+
+## 3. Archivos recibidos pendientes (tabla archivos_recibidos)
+af357578  10d_informe_ficticio_toby_2026-12-01.pdf  1052 bytes  2026-12-10T19:30:23
+# Corresponde al reenvío de 10e: el PDF se recibió y validó, pero no generó propuesta.
+# El rechazo con código documento_duplicado lo vio el usuario en la consola del bot (reportado; la traza no se guarda en archivo).
+
+## 4. Reinicio (10g)
+# datos/estado.sqlite3: última escritura 2026-12-10 19:32:09, coincide con la detención reportada por el usuario.
+# Reinicio a las 19:32:20 y respuesta con los tres informes de Toby: reportado por el usuario.
+
+## 5. Lectura de control posterior a la sesión (scripts/supabase_documentos.py, solo lectura)
+tabla documentos: 8 fila(s) · Storage: 8 PDF
+  id=1 mascota=1 informe_medico 2026-11-20 → mascota-1/informe_medico/2026-11-20-semilla.pdf
+  id=2 mascota=1 informe_medico 2026-11-06 → mascota-1/informe_medico/2026-11-06-semilla.pdf
+  id=3 mascota=2 informe_medico 2026-11-28 → mascota-2/informe_medico/2026-11-28-semilla.pdf
+  id=4 mascota=4 informe_medico 2026-11-15 → mascota-4/informe_medico/2026-11-15-semilla.pdf
+  id=5 mascota=5 informe_medico 2026-10-14 → mascota-5/informe_medico/2026-10-14-semilla.pdf
+  id=6 mascota=5 informe_medico 2026-11-18 → mascota-5/informe_medico/2026-11-18-semilla.pdf
+  id=7 mascota=7 informe_medico 2026-11-25 → mascota-7/informe_medico/2026-11-25-semilla.pdf
+  id=8 mascota=1 informe_medico 2026-12-01 → mascota-1/informe_medico/2026-12-01-fde769.pdf
+Coherencia: ✔ sin duplicados ni huérfanos   (código de salida 0)
+
+## 6. Sin evidencia en archivos (reportado por el usuario)
+10c  factura 2026-001 · 2026-11-20 · Acupuntura + Láser terapéutico · USD 165 · pagada
+10f  TXT rechazado; texto disfrazado de PDF rechazado; sin escrituras (las fotos 1 y 5 no muestran filas ni archivos extra)
+10h  cuenta no autorizada → «Este asistente es privado.» (confirmación del usuario)

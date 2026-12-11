@@ -1,0 +1,37 @@
+# Escenario 10 (10c–10h) automatizado — MODO=supabase con Supabase, Telegram y modelo SIMULADOS
+# Aprobaciones: SIMULADAS (callbacks fabricados por la prueba), no humanas. Sin red: httpx bloqueado.
+# Comando: python -m pytest tests/test_funcionales_supabase.py -v -p no:cacheprovider
+# Fecha: 2026-12-10T18:24:22Z
+
+============================= test session starts =============================
+configfile: pyproject.toml
+plugins: anyio-4.16.0, langsmith-0.16.8
+collecting ... collected 25 items
+
+tests/test_funcionales_supabase.py::test_10c_ultima_factura_de_toby_sale_de_la_demo_sin_quickbooks PASSED [  4%]
+tests/test_funcionales_supabase.py::test_10d_el_pdf_solo_se_guarda_tras_la_aprobacion_y_no_toca_los_existentes PASSED [  8%]
+tests/test_funcionales_supabase.py::test_10d_rechazar_la_propuesta_no_escribe_nada PASSED [ 12%]
+tests/test_funcionales_supabase.py::test_10e_el_mismo_informe_dos_veces_no_se_duplica PASSED [ 16%]
+tests/test_funcionales_supabase.py::test_10e_tampoco_se_duplica_un_informe_sembrado PASSED [ 20%]
+tests/test_funcionales_supabase.py::test_10f_lo_que_no_es_pdf_se_rechaza_sin_llegar_al_agente[text/plain-notas.txt-texto ficticio] PASSED [ 24%]
+tests/test_funcionales_supabase.py::test_10f_lo_que_no_es_pdf_se_rechaza_sin_llegar_al_agente[image/jpeg-foto.jpg-\xff\xd8\xff\xe0 ficticio] PASSED [ 28%]
+tests/test_funcionales_supabase.py::test_10f_lo_que_no_es_pdf_se_rechaza_sin_llegar_al_agente[image/png-radiografia.png-\x89PNG ficticio] PASSED [ 32%]
+tests/test_funcionales_supabase.py::test_10f_lo_que_no_es_pdf_se_rechaza_sin_llegar_al_agente[application/vnd.openxmlformats-officedocument.wordprocessingml.document-informe.docx-PK ficticio] PASSED [ 36%]
+tests/test_funcionales_supabase.py::test_10f_lo_que_no_es_pdf_se_rechaza_sin_llegar_al_agente[application/zip-archivos.zip-PK ficticio] PASSED [ 40%]
+tests/test_funcionales_supabase.py::test_10f_lo_que_no_es_pdf_se_rechaza_sin_llegar_al_agente[None-sin_tipo-?] PASSED [ 44%]
+tests/test_funcionales_supabase.py::test_10f_un_archivo_que_dice_ser_pdf_pero_no_lo_es_no_se_guarda_ni_aprobado PASSED [ 48%]
+tests/test_funcionales_supabase.py::test_10g_el_documento_sigue_disponible_tras_reconstruir_el_bot PASSED [ 52%]
+tests/test_funcionales_supabase.py::test_10h_texto_bloqueado_sin_leer_supabase_ni_llamar_al_modelo[intruso-en-privado] PASSED [ 56%]
+tests/test_funcionales_supabase.py::test_10h_texto_bloqueado_sin_leer_supabase_ni_llamar_al_modelo[dra-en-grupo] PASSED [ 60%]
+tests/test_funcionales_supabase.py::test_10h_texto_bloqueado_sin_leer_supabase_ni_llamar_al_modelo[dra-en-supergrupo] PASSED [ 64%]
+tests/test_funcionales_supabase.py::test_10h_texto_bloqueado_sin_leer_supabase_ni_llamar_al_modelo[intruso-en-grupo] PASSED [ 68%]
+tests/test_funcionales_supabase.py::test_10h_un_pdf_bloqueado_no_crea_propuestas[intruso-en-privado] PASSED [ 72%]
+tests/test_funcionales_supabase.py::test_10h_un_pdf_bloqueado_no_crea_propuestas[dra-en-grupo] PASSED [ 76%]
+tests/test_funcionales_supabase.py::test_10h_un_pdf_bloqueado_no_crea_propuestas[dra-en-supergrupo] PASSED [ 80%]
+tests/test_funcionales_supabase.py::test_10h_un_pdf_bloqueado_no_crea_propuestas[intruso-en-grupo] PASSED [ 84%]
+tests/test_funcionales_supabase.py::test_10h_una_aprobacion_desde_fuera_no_ejecuta[intruso-en-privado] PASSED [ 88%]
+tests/test_funcionales_supabase.py::test_10h_una_aprobacion_desde_fuera_no_ejecuta[dra-en-grupo] PASSED [ 92%]
+tests/test_funcionales_supabase.py::test_10h_una_aprobacion_desde_fuera_no_ejecuta[dra-en-supergrupo] PASSED [ 96%]
+tests/test_funcionales_supabase.py::test_10h_una_aprobacion_desde_fuera_no_ejecuta[intruso-en-grupo] PASSED [100%]
+
+============================= 25 passed in 2.34s ==============================

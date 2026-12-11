@@ -1,0 +1,19 @@
+# Comprobaciones de SOLO LECTURA contra el Supabase real (2026-12-10).
+# Script: lectura de duenos/documentos y GET sin cabeceras a las rutas de Storage. Ninguna escritura.
+# La URL del proyecto se reemplazó por <proyecto>; no se usan URLs firmadas ni se muestran claves.
+
+fecha (UTC): 2026-12-10T18:24:26+00:00
+MODO: supabase · PERSISTENCIA: sqlite · bucket: documentos
+duenos id=1 Laura Gómez · telefono=+1 305 555 0199 · restaurado=False
+tabla duenos: 6 filas
+tabla mascotas: 7 filas
+tabla documentos: 7 filas
+tabla correos: 3 filas
+mascota-1/informe_medico/2026-11-20-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+mascota-1/informe_medico/2026-11-06-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+mascota-2/informe_medico/2026-11-28-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+mascota-4/informe_medico/2026-11-15-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+mascota-5/informe_medico/2026-10-14-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+mascota-5/informe_medico/2026-11-18-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+mascota-7/informe_medico/2026-11-25-semilla.pdf: URL pública sin auth → HTTP 400 · ruta autenticada sin token → HTTP 400 · ¿entregó el PDF? no ✔
+control con la clave de servidor (mascota-1/informe_medico/2026-11-20-semilla.pdf): 906 bytes · es PDF=True

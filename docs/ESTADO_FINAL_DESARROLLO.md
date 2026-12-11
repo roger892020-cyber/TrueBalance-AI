@@ -1,9 +1,11 @@
 # Estado final del desarrollo — TrueBalance
 
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
 **Proyecto:** Asistente administrativo para una práctica veterinaria · Agentes de IA (aplicado), UNAL
 **Equipo:** Fabián Gustavo · Sara Florez · Roger Steven · **Fecha:** 2026-12-09
-**Copia de trabajo:** `C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria`. Sin commits ni push; el remoto de push está deshabilitado. El repositorio de Fabián no se tocó.
-**Copia de seguridad previa a esta fase:** `C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\respaldos\agente-admin-veterinaria_antes_fase_final_20261209\`
+**Copia de trabajo:** `<proyecto>`. Sin commits ni push; el remoto de push está deshabilitado. El repositorio de Fabián no se tocó.
+**Copia de seguridad previa a esta fase:** `<carpeta-del-equipo>\respaldos\agente-admin-veterinaria_antes_fase_final_20261209\`
 
 > Todo lo descrito aquí es una **propuesta de integración**. Fabián debe aprobarla (§7) antes de llevarla a su repositorio.
 
@@ -117,8 +119,8 @@ Detalle en [`SEGURIDAD_FINAL.md`](SEGURIDAD_FINAL.md).
 ## 9. Cómo iniciar (resumen)
 
 ```powershell
-cd C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria
-$py = "C:\Users\roger\venvs\truebalance\Scripts\python.exe"; $env:PYTHONIOENCODING = "utf-8"
+cd <proyecto>
+$py = "<entorno-virtual>\Scripts\python.exe"; $env:PYTHONIOENCODING = "utf-8"
 & $py -m pytest -q                       # 189 passed
 & $py scripts\demo_sin_servicios.py      # 10/10
 & $py evals\evaluar_simulado.py          # 91/91 simulables

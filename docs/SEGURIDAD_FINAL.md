@@ -1,5 +1,7 @@
 # Seguridad — estado final de la copia de trabajo
 
+> **Actualización definitiva (2026-12-10).** Las §1–§12 describen los controles verificados en local el 2026-12-09. Después se validaron en el entorno real: control de acceso (10h), validación de PDF (10f), aprobación ✅ (10d), mínimo privilegio en Supabase (33/33) y bucket privado (10i). También se corrigieron los hallazgos H1–H6. Resumen en la §13; matriz consolidada en [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
 **Proyecto:** TrueBalance · **Equipo:** Fabián Gustavo · Sara Florez · Roger Steven · **Fecha:** 2026-12-09
 **Alcance:** controles implementados y verificados **en local**, con datos ficticios, adaptadores en memoria, SQLite temporal y modelos falsos. No se usó ningún servicio real ni ninguna credencial.
 
@@ -335,3 +337,23 @@ Cuando se cumplen, `estado_turno` entrega una aclaración construida por el cód
   - Una consulta con esas palabras podría dispararla por error. En la batería, solo N96 lo hace.
 - **R-11:** cuando se dispara, la aclaración reemplaza la respuesta completa del modelo, aunque esa respuesta fuera buena.
 - **R-12:** la búsqueda de productos no reconoce «60 minutos» como «60 min»: el modelo gasta llamadas buscando el producto.
+
+---
+
+## 13. Estado definitivo de la seguridad (2026-12-10)
+
+**Controles validados en el entorno real** (detalle en `INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md` §12 y §15):
+
+| Control | Validación real |
+|---|---|
+| Acceso solo para personas autorizadas en chat privado | 10h: «Este asistente es privado.» (confirmación del usuario) |
+| Validación estructural de PDF antes del modelo y la base | 10f: TXT y texto disfrazado de PDF rechazados, sin escrituras |
+| Aprobación humana y ejecución única | 10d: nada escrito antes del ✅; después, exactamente un documento (auditoría `a1a843a8`) |
+| Sin duplicados | 10e: rechazo `documento_duplicado`, sin propuesta |
+| Mínimo privilegio en Supabase (RLS sin políticas, `service_role` sin DELETE, roles públicos sin permisos) | `verificar_seguridad.sql`: 33/33 |
+| Bucket privado | 10i: 14 solicitudes sin autenticación, todas con HTTP 400 |
+| Secretos fuera del repositorio | Escaneo del 2026-12-10: ningún valor de `.env` en archivos publicables ni en el historial; 3 falsos positivos conocidos |
+
+**Hallazgos de la fase de integración, corregidos con regresión:** H1 (permisos de `service_role`), H2 (`sembrar.py --help` escribía en servicios), H3 (teléfono), H4 (destino de la siembra), H5 (`upsert`) y H6 (contenido de PDF). En total, 115 pruebas.
+
+**Riesgos residuales:** siguen vigentes los de la §8 y la §12. La matriz consolidada, con probabilidad, impacto y responsable, está en [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md). Estos controles reducen el riesgo, pero no garantizan la ausencia de vulnerabilidades: no hubo una auditoría independiente.

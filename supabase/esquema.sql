@@ -37,11 +37,19 @@ create table if not exists correos (
   estado text not null default 'nuevo' check (estado in ('nuevo', 'urgente', 'respondido', 'descartado'))
 );
 
--- Bucket privado para los PDFs (Storage). La app usa la clave service_role, así que no hace falta abrir políticas.
-insert into storage.buckets (id, name, public) values ('documentos', 'documentos', false) on conflict (id) do nothing;
+-- Bucket privado para los PDFs (Storage): solo PDF y 10 MB como máximo (igual que PDF_MAX_MB y la migración 001).
+-- La app usa la clave de servidor (service_role), así que no hace falta abrir políticas.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('documentos', 'documentos', false, 10485760, array['application/pdf'])
+on conflict (id) do nothing;
 
 -- Las tablas quedan con RLS activado y sin políticas: solo la clave service_role (la del bot) puede leer y escribir.
 alter table duenos enable row level security;
 alter table mascotas enable row level security;
 alter table documentos enable row level security;
 alter table correos enable row level security;
+
+-- IMPORTANTE: este archivo NO concede permisos. En un proyecto con la «concesión automática de permisos a tablas
+-- nuevas» desactivada, el bot recibiría «42501: permission denied» hasta ejecutar
+-- supabase/migraciones/001_seguridad_e_indices.sql, que da a service_role solo lo necesario y nada a anon/authenticated.
+-- Después, comprueba con supabase/verificar_seguridad.sql.

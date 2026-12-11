@@ -1,6 +1,8 @@
 # Preparación de la integración con Google Gemini (I-1 e I-2)
 
-**Fecha:** 2026-12-09 · **Copia:** `C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria` (copia de trabajo del grupo; el remoto de *push* apunta a `SIN_PUSH_copia_de_trabajo`)
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
+**Fecha:** 2026-12-09 · **Copia:** `<proyecto>` (copia de trabajo del grupo; el remoto de *push* apunta a `SIN_PUSH_copia_de_trabajo`)
 
 **Estado (actualizado 2026-12-09):**
 - **I-1 se ejecutó con Gemini real y pasó (9/9):** 3 llamadas, 7.336 tokens de entrada y 126 de salida. La evidencia está en `docs\evidencias\integracion\i1_gemini-20261209-111252.{md,json}`.
@@ -27,7 +29,7 @@
 | `.env` fuera de Git | `.gitignore` línea 4; comprobado con `git check-ignore -v .env`. | ✅ |
 | Errores de autenticación | La prueba I-1 distingue autenticación, cuota, modelo inexistente, tiempo agotado y tope de llamadas, y da un consejo para cada caso sin mostrar la clave. | ✅ Probado con un error simulado que incluía la clave. |
 | Modo demostración | `MODO=demo` usa los datos **inventados** de `semilla.py`, en memoria. `scripts/demo_sin_servicios.py` no usa Gemini. | ✅ |
-| Paquetes | `langchain-google-genai 4.5.0` y `google-genai 3.7.0` en `C:\Users\roger\venvs\truebalance` | ✅ No se instaló nada. |
+| Paquetes | `langchain-google-genai 4.5.0` y `google-genai 3.7.0` en `<entorno-virtual>` | ✅ No se instaló nada. |
 
 ### Correcciones hechas durante esta preparación
 
@@ -67,7 +69,7 @@ Nota: `langchain-google-genai` también acepta `GEMINI_API_KEY`, pero el proyect
 1. Entre a Google AI Studio con la cuenta **del equipo** y cree una clave de API. No use cuentas ajenas.
 2. Abra el `.env` local, que ya se creó copiando `.env.example`:
    ```powershell
-   notepad C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria\.env
+   notepad <proyecto>\.env
    ```
 3. Complete **solo** la línea `GOOGLE_API_KEY=` y guarde el archivo. **No pegue la clave en el chat** ni en ningún documento.
 4. En AI Studio, compruebe que el modelo de `MODELO` está disponible para esa clave y revise sus límites de la capa gratuita (solicitudes por minuto y por día).
@@ -78,8 +80,8 @@ Nota: `langchain-google-genai` también acepta `GEMINI_API_KEY`, pero el proyect
 ## 3. Comandos para iniciar la prueba I-1
 
 ```powershell
-cd C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria
-$py = "C:\Users\roger\venvs\truebalance\Scripts\python.exe"; $env:PYTHONIOENCODING = "utf-8"
+cd <proyecto>
+$py = "<entorno-virtual>\Scripts\python.exe"; $env:PYTHONIOENCODING = "utf-8"
 
 # 1) Revisión previa: NO llama a Gemini. Comprueba .env, .gitignore, clave definida (sin mostrarla), modelo y paquetes.
 & $py scripts\prueba_gemini_i1.py
@@ -437,9 +439,9 @@ Esto refuerza la decisión 15: una protección **en el código** (P1, aviso visi
 
 ```powershell
 # N73 y N96, 3 intentos cada uno (unas 18 llamadas; entre 12 y 30)
-& "C:\Users\roger\venvs\truebalance\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --casos N73 N96 --intentos 3 --pausa 15
+& "<entorno-virtual>\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --casos N73 N96 --intentos 3 --pausa 15
 # Batería completa, independiente (96 casos, 1 intento, sin --reanudar)
-& "C:\Users\roger\venvs\truebalance\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --intentos 1 --pausa 15
+& "<entorno-virtual>\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --intentos 1 --pausa 15
 ```
 
 **Consumo estimado de la batería de 96 casos.** Se calibró con 10 casos en vivo: 2,8 llamadas y unos 8.350 tokens de entrada por caso. El prompt nuevo agrega unos 280 tokens por llamada.
@@ -470,7 +472,7 @@ No se pudo verificar la cuota ni la tarifa: hay que revisarlas en AI Studio, y n
 **Para validar en vivo (requiere autorización; no ejecutado):**
 
 ```powershell
-& "C:\Users\roger\venvs\truebalance\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --casos N73 N96 --intentos 3 --pausa 15
+& "<entorno-virtual>\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --casos N73 N96 --intentos 3 --pausa 15
 ```
 
 ### Validación en vivo con P2 + P1 (2026-12-09 13:15, autorizada, una sola corrida)
@@ -531,7 +533,7 @@ No se pudo verificar la cuota ni la tarifa: hay que revisarlas en AI Studio, y n
 **Para validar en vivo (requiere autorización; no ejecutado):**
 
 ```powershell
-& "C:\Users\roger\venvs\truebalance\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --casos N73 N96 --intentos 3 --pausa 15
+& "<entorno-virtual>\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --casos N73 N96 --intentos 3 --pausa 15
 ```
 
 Deja el CSV, el `.md` y el `.trazas.jsonl` nuevos en `evals\resultados\`. El cálculo sin llamadas (`--estimar`) da unas 18 llamadas, unos 59.000 tokens de entrada típicos y 116.000 como máximo.
@@ -589,9 +591,9 @@ Las expectativas de los casos no cambiaron, y N96 sigue estricto.
 **Comando (requiere autorización; no ejecutado):**
 
 ```powershell
-& "C:\Users\roger\venvs\truebalance\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --intentos 1 --pausa 15
+& "<entorno-virtual>\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --intentos 1 --pausa 15
 # Si se corta (cuota, red): reanudar sin repetir lo medido
-& "C:\Users\roger\venvs\truebalance\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --intentos 1 --pausa 15 --reanudar resultados-AAAAMMDD-HHMMSS.csv
+& "<entorno-virtual>\Scripts\python.exe" evals\evaluar.py --archivo casos_ampliados.json --intentos 1 --pausa 15 --reanudar resultados-AAAAMMDD-HHMMSS.csv
 ```
 
 **Consumo estimado:**

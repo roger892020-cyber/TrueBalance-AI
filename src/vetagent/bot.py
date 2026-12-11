@@ -32,6 +32,7 @@ from .config import Config
 from .estado_turno import conversar
 from .fabrica import App, construir
 from .seguridad import FiltroSecretos, neutralizar
+from .validacion_pdf import motivo_pdf_invalido
 
 log = logging.getLogger("vetagent")
 
@@ -179,11 +180,22 @@ class Bot:
         if doc.mime_type != "application/pdf":
             await update.effective_message.reply_text("Por ahora solo recibo PDFs.")
             return
-        if doc.file_size and doc.file_size > self.app.config.pdf_max_mb * 1024 * 1024:
+        maximo = int(self.app.config.pdf_max_mb * 1024 * 1024)
+        if doc.file_size and doc.file_size > maximo:
             await update.effective_message.reply_text(f"El PDF pesa más de {self.app.config.pdf_max_mb:g} MB: no lo proceso.")
+            return
+        if doc.file_size == 0:
+            await update.effective_message.reply_text("El archivo está vacío: no lo proceso.")
             return
         archivo = await contexto.bot.get_file(doc.file_id)
         contenido = bytes(await archivo.download_as_bytearray())
+        # Riesgo 3 (2026-12-10): el MIME y el nombre los declara quien envía; se valida el CONTENIDO (firma, estructura y
+        # tamaño real) antes de guardarlo en memoria, de que lo vea el agente o de que pueda proponerse su guardado.
+        motivo = await asyncio.to_thread(motivo_pdf_invalido, contenido, maximo)
+        if motivo:
+            log.warning("PDF rechazado en el chat %s: %s", update.effective_chat.id, motivo)
+            await update.effective_message.reply_text(f"No proceso ese archivo: {motivo}. Envíame el PDF original.")
+            return
         # id único y ligado al chat que lo envió (auditoría: antes un id repetido podía pisar otro PDF pendiente)
         archivo_id = self.app.servicios.recibir_archivo(doc.file_name or "documento.pdf", contenido, update.effective_chat.id)
         nombre = neutralizar((doc.file_name or "documento.pdf")[:120]).replace("]", ")")  # el nombre lo eligió un tercero

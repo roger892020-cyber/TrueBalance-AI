@@ -1,5 +1,7 @@
 # Resumen para el equipo — revisión de TrueBalance
 
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
 **Para:** Fabián Gustavo · Sara Florez · Roger Steven
 **Base:** repositorio de Fabián `devFabianAlarcon/agente-admin-veterinaria`, commit `ed6e9fc`. Las mejoras están en una **copia de trabajo** sin commits ni push. Nada se subió al repositorio de Fabián.
 **Fecha:** 2026-12-05

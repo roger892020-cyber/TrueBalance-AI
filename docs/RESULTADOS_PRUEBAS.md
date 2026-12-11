@@ -1,5 +1,7 @@
 # Resultados de pruebas — TrueBalance
 
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
 Todas las pruebas son **locales**: datos inventados, adaptadores en memoria y modelos falsos (`GenericFakeChatModel`). **No se llamó a Gemini, Telegram, QuickBooks, Supabase ni SMTP**, y no se usó ninguna credencial: el clon no tiene `.env` y `GOOGLE_API_KEY` no está definida en el entorno. El trazado de LangSmith también está apagado.
 
 Evidencias en [`evidencias/`](evidencias/). Hallazgos en [`AUDITORIA_TECNICA.md`](AUDITORIA_TECNICA.md).
@@ -11,7 +13,7 @@ Evidencias en [`evidencias/`](evidencias/). Hallazgos en [`AUDITORIA_TECNICA.md`
 | | |
 |---|---|
 | Sistema | Windows 11, Python 3.13.5 |
-| Entorno | `C:\Users\roger\venvs\truebalance`: entorno nuevo y aislado, creado con autorización del equipo. Tiene `requirements.txt` del proyecto + `pip install -e .`. `lab2a` y `lab5b` no se tocaron. |
+| Entorno | `<entorno-virtual>`: entorno nuevo y aislado, creado con autorización del equipo. Tiene `requirements.txt` del proyecto + `pip install -e .`. `lab2a` y `lab5b` no se tocaron. |
 | Versiones clave | langchain 1.5.0 · langchain-core 1.8.0 · langgraph 1.2.22 · langchain-google-genai 4.5.0 · pydantic 2.14.4 · python-telegram-bot 22.5 · supabase 2.24.0 · pytest 9.2.0 |
 | Código base | commit `ed6e9fc` (sin cambios en el repositorio de Fabián) |
 
@@ -19,9 +21,9 @@ Para reproducir (en PowerShell, desde la carpeta del proyecto):
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
-C:\Users\roger\venvs\truebalance\Scripts\python.exe -m pytest -q
-C:\Users\roger\venvs\truebalance\Scripts\python.exe evals\evaluar_simulado.py
-C:\Users\roger\venvs\truebalance\Scripts\python.exe scripts\demo_sin_servicios.py
+<entorno-virtual>\Scripts\python.exe -m pytest -q
+<entorno-virtual>\Scripts\python.exe evals\evaluar_simulado.py
+<entorno-virtual>\Scripts\python.exe scripts\demo_sin_servicios.py
 ```
 
 ---
@@ -176,7 +178,7 @@ Ajuste honesto: en la primera corrida sobre el original también falló N64, per
 
 ## 7. Fase final (2026-12-09)
 
-Entorno: el mismo (`C:\Users\roger\venvs\truebalance`, Python 3.13.5, pytest 9.2.0). Sin red, sin credenciales y sin servicios externos.
+Entorno: el mismo (`<entorno-virtual>`, Python 3.13.5, pytest 9.2.0). Sin red, sin credenciales y sin servicios externos.
 
 ### 7.1 Pytest
 

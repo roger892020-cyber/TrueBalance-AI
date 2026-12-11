@@ -6,6 +6,26 @@ Agente de IA en Python (**LangChain + Google Gemini**) que hace el trabajo admin
 
 > **Todos los datos son ficticios** ([`src/vetagent/semilla.py`](src/vetagent/semilla.py)). En el modo demostración ninguna factura llega a QuickBooks, ningún correo sale y no se usa ninguna base de datos externa.
 
+## Estado del proyecto (cierre: 2026-12-10)
+
+| Indicador | Resultado |
+|---|---|
+| Pruebas automatizadas | **625 aprobadas** (`python -m pytest -q`, 35.28 s), sin red ni claves |
+| Seguridad de la base (Supabase) | **33/33** comprobaciones de `supabase/verificar_seguridad.sql` |
+| Pruebas funcionales reales con Supabase | **9/9** (10a–10i): lectura, actualización dinámica, separación de QuickBooks, guardado con ✅, duplicados, archivos inválidos, reinicio, acceso y bucket privado |
+| Configuración validada | `MODO=supabase` · `PERSISTENCIA=sqlite` · `ENVIAR_CORREOS=0` · consultas a QuickBooks desactivadas · Gemini 3.5 Flash Lite |
+| No validado en el entorno real | Escrituras en QuickBooks, SMTP, notas de voz, `PERSISTENCIA=supabase` y la batería completa de 96 casos con Gemini |
+
+**Documentación de entrega:**
+- [informe técnico definitivo](docs/INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md);
+- [arquitectura](docs/ARQUITECTURA.md) y [diagramas](docs/diagramas/README.md);
+- [registro de pruebas](docs/REGISTRO_PRUEBAS_FUNCIONALES.md);
+- [matriz de riesgos](docs/MATRIZ_RIESGOS.md);
+- [guion de demostración](docs/GUION_DEMOSTRACION_FINAL.md) y [presentación](docs/PRESENTACION_FINAL_TRUEBALANCE.md);
+- [checklist de entrega](docs/CHECKLIST_ENTREGA_FINAL.md).
+
+El sistema reduce los riesgos que se identificaron, pero **no se afirma que esté libre de vulnerabilidades**: los riesgos residuales están documentados.
+
 ---
 
 ## Equipo y reconocimiento
@@ -26,7 +46,8 @@ Este repositorio parte del trabajo original de Fabián: [devFabianAlarcon/agente
 - persistencia local de propuestas y auditoría;
 - códigos estructurados de rechazo;
 - una batería ampliada de 96 casos de evaluación;
-- más de 350 pruebas automatizadas.
+- integración con Supabase y con las consultas de QuickBooks Sandbox;
+- 625 pruebas automatizadas.
 
 El detalle está en [`docs/ESTADO_FINAL_DESARROLLO.md`](docs/ESTADO_FINAL_DESARROLLO.md). Los cambios de la fase final están **pendientes de la revisión y aprobación de Fabián**.
 
@@ -79,7 +100,8 @@ Telegram (texto · audio · PDF)          Consola (scripts/consola.py)
 | Registrar pagos (incluido el recargo por tarjeta) | Implementada; pruebas locales |
 | Enviar factura e informe al dueño registrado | Implementada; los correos quedan en `salida_correos/` |
 | Atender correos de clientes (`/correos`) y marcar urgentes | Implementada; pruebas locales |
-| Recibir PDF y proponer dónde guardarlo | Implementada; pruebas locales con modelo simulado |
+| Recibir PDF, validar su contenido y guardarlo con aprobación | Implementada; **validada en el entorno real con Supabase** (pruebas 10d–10f, 2026-12-10) |
+| Dueños, mascotas y documentos en Supabase (`MODO=supabase`) | Implementada; **validada en el entorno real** (9/9, 2026-12-10) |
 | Transcribir audios con Gemini | Implementada; **sin verificar** |
 | Consultar facturas de **QuickBooks Sandbox** (solo lectura, opcional) | Implementada; lectura real verificada; prueba manual por Telegram con Gemini realizada por el equipo (2026-12-10) |
 
@@ -87,7 +109,7 @@ El estado detallado de cada integración está en [`docs/ESTADO_INTEGRACIONES.md
 
 ## Tecnologías
 
-Python 3.11 o superior (probado con **3.13**) · LangChain 1.5 · LangGraph · `langchain-google-genai` (Gemini) · python-telegram-bot 22.5 (polling) · SQLite · `tzdata` (zona horaria de Florida con horario de verano, también en Windows) · pytest. Opcionales: consultas de solo lectura a QuickBooks Online Sandbox (verificadas). **Sin verificar todavía**: escrituras en QuickBooks, Supabase y SMTP.
+Python 3.11 o superior (probado con **3.13**) · LangChain 1.5 · LangGraph · `langchain-google-genai` (Gemini) · python-telegram-bot 22.5 (polling) · SQLite · `tzdata` (zona horaria de Florida con horario de verano, también en Windows) · pytest. Supabase (`supabase` 2.24.0), validado en el entorno real. Opcionales: consultas de solo lectura a QuickBooks Online Sandbox (verificadas). **Sin verificar todavía**: escrituras en QuickBooks y SMTP.
 
 ## Instalación rápida en Windows (PowerShell)
 
@@ -116,7 +138,7 @@ Cada integrante usa **su propia** clave de Gemini, **su propio** bot de Telegram
 | `MODELO` | No (trae un valor) | `google_genai:gemini-3.5-flash-lite` |
 | `TELEGRAM_BOT_TOKEN` | Sí, para el bot | Token que entrega @BotFather |
 | `TELEGRAM_USUARIOS_PERMITIDOS` | Sí, en la práctica | Tu ID numérico. Si está vacío, el bot no atiende a nadie |
-| `MODO` | No | `demo` (recomendado). `real` usaría Supabase y QuickBooks Sandbox, que aún no están verificados |
+| `MODO` | No | `demo` (recomendado). `supabase`: dueños, mascotas, documentos y correos en Supabase, con contabilidad de demostración (validado en el entorno real; ver la guía I.2). `real` usaría además escrituras en QuickBooks Sandbox, no verificadas |
 | `QBO_CONSULTAS_HABILITADAS` | No | `1` activa las consultas de solo lectura a QuickBooks Sandbox (requiere `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET` y `.qbo_tokens.json`) |
 | `ENVIAR_CORREOS` | No | `0`: los correos quedan en `salida_correos/` y no salen |
 | `PERSISTENCIA` | No | `sqlite` recomendado (archivo local `datos/estado.sqlite3`) |
@@ -150,6 +172,32 @@ Prueba en Telegram:
 
 Los escenarios completos están en [`docs/GUIA_PRUEBAS_EQUIPO.md`](docs/GUIA_PRUEBAS_EQUIPO.md).
 
+### Supabase (opcional, `MODO=supabase`)
+
+Guarda en **tu** proyecto de Supabase los dueños, mascotas, documentos PDF y correos ficticios, para que sobrevivan a reinicios. Las facturas siguen en la contabilidad de demostración y nada se escribe en QuickBooks. Los pasos están en [`docs/GUIA_INSTALACION_EQUIPO.md`](docs/GUIA_INSTALACION_EQUIPO.md), sección I.2:
+1. crear el proyecto;
+2. ejecutar en el SQL Editor `supabase/esquema.sql`, `supabase/migraciones/001_seguridad_e_indices.sql` y `supabase/verificar_seguridad.sql`;
+3. poner la secret key en `.env`;
+4. verificar con `python scripts\supabase_verificar.py --conectar`;
+5. sembrar con `python scripts\sembrar.py --solo-supabase`: primero muestra el proyecto de destino enmascarado y la frase exacta; luego se repite con `--confirmar CARGAR-FICTICIOS-<últimos 4>`.
+
+> **No vuelvas a sembrar un proyecto que ya tiene datos.** El paso 5 es solo para un proyecto nuevo y vacío.
+
+**Validación final (2026-12-10): 9/9 aprobadas.**
+- Procedimiento seguido: [`docs/GUIA_VALIDACION_FINAL.md`](docs/GUIA_VALIDACION_FINAL.md).
+- Resultados: [`docs/REGISTRO_PRUEBAS_FUNCIONALES.md`](docs/REGISTRO_PRUEBAS_FUNCIONALES.md).
+- Informe técnico: [`docs/INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](docs/INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md).
+
+> **Seguridad de `sembrar.py` (corregido el 2026-12-10).** Antes, `python scripts\sembrar.py --help`, o cualquier argumento distinto de `--solo-supabase`, ejecutaba la carga completa, que **escribía en QuickBooks Sandbox y en Supabase**. Ahora:
+> - sin argumentos, o con `-h` / `--help`, solo muestra la ayuda, sin leer `.env` ni conectar;
+> - un argumento desconocido, abreviado o incompatible se rechaza antes de cualquier conexión;
+> - la carga en QuickBooks exige `--quickbooks-sandbox --confirmar ESCRIBIR-EN-QUICKBOOKS-SANDBOX` y `MODO=real`;
+> - el adaptador de QuickBooks bloquea cualquier host que no sea el sandbox.
+>
+> Detalle en el informe de Supabase, sección 20.
+
+Estado: implementado, probado con mocks y **validado en el entorno real** el 2026-12-10, con el proyecto de desarrollo `truebalance-ai-dev` y datos ficticios.
+
 ### Consultas de QuickBooks Sandbox (opcional, solo lectura)
 
 Permiten preguntar al bot por las facturas **reales del sandbox** sin cambiar a `MODO=real`: la demo sigue igual y los datos del sandbox se muestran aparte, etiquetados.
@@ -165,7 +213,7 @@ La herramienta `consultar_facturas_quickbooks` **solo lee**. El cliente HTTP blo
 ## Pruebas automatizadas
 
 ```powershell
-python -m pytest -q                     # 439 pruebas, sin internet, sin claves y sin costo (modelo simulado)
+python -m pytest -q                     # 625 pruebas, sin internet, sin claves y sin costo (modelo simulado)
 python evals\evaluar_simulado.py        # batería de casos con el modelo simulado
 ```
 
@@ -188,27 +236,48 @@ El detalle y los riesgos residuales están en [`docs/SEGURIDAD_FINAL.md`](docs/S
 | Integración | Estado |
 |---|---|
 | Google Gemini | ✅ Probado con solicitudes reales (validaciones controladas, sin la batería completa) |
-| Telegram | ✅ Probado con consultas y botones de aprobación y rechazo, en modo demostración |
+| Telegram | ✅ Probado con consultas, PDF y botones de aprobación y rechazo, en modo demostración y con `MODO=supabase`; acceso no autorizado rechazado (10h) |
 | Facturación | ✅ Probada en modo demostración (sin QuickBooks) |
 | QuickBooks Online Sandbox | 🔶 **Consultas de solo lectura** verificadas contra el sandbox real (2026-12-10); crear facturas, pagos y envíos en QuickBooks: pendiente |
 | SMTP (correo) | ⏳ Código preparado; **prueba real pendiente** |
-| Supabase | ⏳ Código y esquemas preparados; **prueba real pendiente** |
+| Supabase | ✅ `MODO=supabase` (híbrido) **validado en el entorno real**: 33/33 comprobaciones SQL y 9/9 pruebas funcionales (2026-12-10). `PERSISTENCIA=supabase`: solo con mocks. Ver [`docs/INFORME_INTEGRACION_SUPABASE.md`](docs/INFORME_INTEGRACION_SUPABASE.md) |
 | Audio | ⏳ Implementado; sin verificar |
-| PDF | 🧪 Reglas de recepción y seguridad con pruebas locales; lectura con Gemini real sin verificar |
+| PDF | ✅ Recepción por Telegram, validación del contenido, guardado con ✅ y rechazo de duplicados y archivos inválidos, validados en el entorno real (10d–10f) |
 | Evaluación de 96 casos | ⏳ Preparada; ejecución completa pendiente |
 
 ## Guías
 
+**Documentos de entrega (versión definitiva):**
+
 | Documento | Contenido |
 |---|---|
-| [`docs/GUIA_INSTALACION_EQUIPO.md`](docs/GUIA_INSTALACION_EQUIPO.md) | Instalación completa en Windows + VS Code, Gemini, Telegram, solución de problemas |
-| [`docs/GUIA_PRUEBAS_EQUIPO.md`](docs/GUIA_PRUEBAS_EQUIPO.md) | Escenarios de prueba reproducibles y evidencias que conservar |
+| [`docs/INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](docs/INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) | Informe técnico definitivo |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · [`docs/diagramas/`](docs/diagramas/README.md) | Arquitectura y 7 diagramas Mermaid |
+| [`docs/GUIA_INSTALACION_EQUIPO.md`](docs/GUIA_INSTALACION_EQUIPO.md) | Manual de instalación: Windows + VS Code, Gemini, Telegram, Supabase y solución de problemas |
+| [`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md) | Manual de usuario: uso diario del asistente |
+| [`docs/GUIA_CONFIGURACION_INTEGRACIONES.md`](docs/GUIA_CONFIGURACION_INTEGRACIONES.md) | Variables, verificación y combinaciones de cada integración |
+| [`docs/SEGURIDAD_FINAL.md`](docs/SEGURIDAD_FINAL.md) | Documentación de seguridad: controles y riesgos |
+| [`docs/MATRIZ_RIESGOS.md`](docs/MATRIZ_RIESGOS.md) | Matriz de riesgos |
+| [`docs/REGISTRO_PRUEBAS_FUNCIONALES.md`](docs/REGISTRO_PRUEBAS_FUNCIONALES.md) · [`docs/evidencias/INDICE_EVIDENCIAS.md`](docs/evidencias/INDICE_EVIDENCIAS.md) | Registro de pruebas e índice de evidencias |
+| [`docs/GUION_DEMOSTRACION_FINAL.md`](docs/GUION_DEMOSTRACION_FINAL.md) | Guion de la demostración final |
+| [`docs/PRESENTACION_FINAL_TRUEBALANCE.md`](docs/PRESENTACION_FINAL_TRUEBALANCE.md) | Propuesta de diapositivas |
+| [`docs/CHECKLIST_ENTREGA_FINAL.md`](docs/CHECKLIST_ENTREGA_FINAL.md) | Revisión del repositorio y lista de entrega |
+
+**Documentos de apoyo:**
+
+| Documento | Contenido |
+|---|---|
+| [`docs/GUIA_PRUEBAS_EQUIPO.md`](docs/GUIA_PRUEBAS_EQUIPO.md) | Escenarios de prueba reproducibles |
 | [`docs/ESTADO_INTEGRACIONES.md`](docs/ESTADO_INTEGRACIONES.md) | Qué está verificado y qué está pendiente |
-| [`docs/SEGURIDAD_FINAL.md`](docs/SEGURIDAD_FINAL.md) | Protecciones y riesgos residuales |
+| [`docs/INFORME_INTEGRACION_SUPABASE.md`](docs/INFORME_INTEGRACION_SUPABASE.md) · [`docs/INFORME_INTEGRACION_QUICKBOOKS.md`](docs/INFORME_INTEGRACION_QUICKBOOKS.md) | Informes técnicos de cada integración |
 | [`docs/PENDIENTES_INTEGRACION.md`](docs/PENDIENTES_INTEGRACION.md) | Decisiones pendientes del equipo |
-| [`docs/GUIA_DEMOSTRACION.md`](docs/GUIA_DEMOSTRACION.md) | Guion de la demostración |
 | [`evals/README_EVALUACION.md`](evals/README_EVALUACION.md) | Evaluación con casos y métricas |
 | [`docs/ficha.md`](docs/ficha.md) · [`docs/diseno.md`](docs/diseno.md) | Ficha del proyecto y diseño original |
+
+**Documentos históricos** (registran fases anteriores; no describen el estado final):
+- `AUDITORIA_TECNICA.md`, `ESTADO_FINAL_DESARROLLO.md`, `RESUMEN_PARA_EL_EQUIPO.md`, `PLAN_MEJORAS.md`;
+- `RESULTADOS_PRUEBAS.md`, `PREPARACION_GEMINI.md`, `PRUEBAS_INTEGRACION_PENDIENTES.md`;
+- `GUIA_INICIO_WINDOWS.md`, `GUIA_DEMOSTRACION.md`, `GUIA_VALIDACION_FINAL.md`.
 
 > Algunos documentos de trabajo de `docs/` (auditoría, resultados, preparación de Gemini) conservan rutas del equipo de Roger porque registran lo que se ejecutó. Para instalar, usa siempre la guía del equipo.
 
@@ -227,4 +296,5 @@ El detalle y los riesgos residuales están en [`docs/SEGURIDAD_FINAL.md`](docs/S
 | `scripts/` | Consola, demo sin servicios, preparación de Telegram, autorización de QuickBooks, siembra |
 | `evals/` | Casos (13 originales y 96 ampliados) y evaluadores |
 | `tests/` | Pruebas con pytest |
-| `supabase/` | Esquemas SQL (pendientes de prueba real) |
+| `supabase/` | Esquema, migración 001 y consulta de verificación de seguridad (aplicados en el proyecto de desarrollo) |
+| `pruebas_validacion_final/` | Archivos ficticios para la validación y la demostración |

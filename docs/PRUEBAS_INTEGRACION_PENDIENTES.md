@@ -1,5 +1,7 @@
 # Pruebas de integración pendientes — guía para la etapa final
 
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md). Las pruebas de Gemini, Telegram, Supabase y las consultas de QuickBooks Sandbox ya se ejecutaron; siguen pendientes SMTP, audio, las escrituras en QuickBooks y la batería completa.
+
 **Estado de todo lo de este documento: NO EJECUTADO.** Requiere credenciales y la autorización expresa del equipo. Hasta que se haga, ninguna integración puede declararse «validada con servicios reales».
 
 Para: quien tenga las credenciales (Fabián, Sara o Roger). Preparación del entorno: [`GUIA_INICIO_WINDOWS.md`](GUIA_INICIO_WINDOWS.md).
@@ -38,8 +40,8 @@ Para: quien tenga las credenciales (Fabián, Sara o Roger). Preparación del ent
 > La sesión por consola de abajo queda como segundo paso, después de que la prueba controlada pase.
 
 ```powershell
-cd C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria
-$py = "C:\Users\roger\venvs\truebalance\Scripts\python.exe"; $env:PYTHONIOENCODING = "utf-8"
+cd <proyecto>
+$py = "<entorno-virtual>\Scripts\python.exe"; $env:PYTHONIOENCODING = "utf-8"
 & $py scripts\consola.py
 ```
 
@@ -91,7 +93,7 @@ Enviar un audio corto: «Hoy vi a Toby». **Esperado:** «🎙️ «…»» y un
 
 ### I-5 — Supabase
 
-SQL Editor: `supabase\esquema.sql`. `scripts\sembrar.py` siembra Supabase **y** QuickBooks a la vez (necesita las dos credenciales), así que I-5 e I-6 se hacen juntas: primero la autorización de I-6, luego `& $py scripts\sembrar.py`. Con `MODO=real`, comprobar «¿De quién es Toby?» y que aparezcan los documentos de Toby.
+SQL Editor: `supabase\esquema.sql`. `scripts\sembrar.py` siembra Supabase **y** QuickBooks a la vez (necesita las dos credenciales), así que I-5 e I-6 se hacen juntas: primero la autorización de I-6, luego `& $py scripts\sembrar.py --quickbooks-sandbox --confirmar ESCRIBIR-EN-QUICKBOOKS-SANDBOX` (con `MODO=real`; sin opciones, el script solo muestra la ayuda). Con `MODO=real`, comprobar «¿De quién es Toby?» y que aparezcan los documentos de Toby.
 
 ### I-6 — QuickBooks Sandbox
 

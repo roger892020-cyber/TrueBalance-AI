@@ -1,5 +1,7 @@
 # Plan de mejoras — TrueBalance
 
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
 Correcciones implementadas en la **copia de trabajo del grupo** y propuestas que requieren decisión con Fabián antes de integrarlas en su repositorio. Los IDs remiten a [`AUDITORIA_TECNICA.md`](AUDITORIA_TECNICA.md).
 
 > **Estado:** nada de esto está en el repositorio de Fabián. No hay commits ni push. El remoto de la copia tiene el push deshabilitado (`SIN_PUSH_copia_de_trabajo`). [`evidencias/cambios_codigo.diff`](evidencias/cambios_codigo.diff) contiene solo los **10 archivos modificados** (+372/−99 líneas). Los archivos nuevos (código, pruebas, evaluación y documentos; ver «Archivos nuevos») no están en ese diff. El diff completo, con los archivos nuevos, se entrega aparte como `CAMBIOS_RESPECTO_ORIGINAL.diff`.

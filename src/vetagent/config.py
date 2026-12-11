@@ -8,6 +8,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 RAIZ = Path(__file__).resolve().parents[2]
+# demo: todo en memoria · supabase (híbrido): mascotas, dueños, documentos y correos en Supabase; facturas y pagos en la
+# contabilidad de DEMOSTRACIÓN (nunca QuickBooks) · real: Supabase + QuickBooks sandbox (escrituras; no validado)
+MODOS = ("demo", "supabase", "real")
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,10 @@ class Config:
         if para == "bot":
             if not self.telegram_token:
                 faltan.append("TELEGRAM_BOT_TOKEN")
+        if self.modo not in MODOS:
+            faltan.append(f"MODO válido ({' | '.join(MODOS)})")
+        if self.modo == "supabase":
+            faltan += [n for n, v in (("SUPABASE_URL", self.supabase_url), ("SUPABASE_KEY", self.supabase_key)) if not v]
         if self.modo == "real" or para == "real":
             faltan += [n for n, v in (("SUPABASE_URL", self.supabase_url), ("SUPABASE_KEY", self.supabase_key),
                                       ("QBO_CLIENT_ID", self.qbo_client_id), ("QBO_CLIENT_SECRET", self.qbo_client_secret)) if not v]

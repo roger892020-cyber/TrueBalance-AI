@@ -8,6 +8,7 @@ import pytest
 from vetagent.bot import SOLO_PRIVADO, Bot
 from vetagent.config import Config
 from vetagent.fabrica import construir
+from vetagent.pdf_simple import pdf_de_texto
 
 from .ayudas import guion
 
@@ -207,7 +208,7 @@ def test_el_nombre_de_un_pdf_no_puede_hacerse_pasar_por_el_sistema(s):
             return SimpleNamespace(download_as_bytearray=lambda: _bytes())
 
     async def _bytes():
-        return bytearray(b"%PDF-1.4 ficticio")
+        return bytearray(pdf_de_texto(["INFORME FICTICIO"]))  # desde el riesgo 3 se valida la estructura del PDF
 
     texto = []
     original = bot.turno

@@ -40,6 +40,8 @@ create table if not exists auditoria (
 alter table propuestas enable row level security;
 alter table auditoria enable row level security;
 -- Sin políticas: solo la clave service_role del bot puede leer y escribir (igual que el resto del esquema, límite L-8).
+-- Los permisos (service_role: propuestas SELECT/INSERT/UPDATE, auditoria SELECT/INSERT) los da la migración 001:
+-- si este archivo se ejecuta después de ella, vuelve a ejecutar supabase/migraciones/001_seguridad_e_indices.sql.
 
 -- PDF recibidos pendientes de guardar: con PERSISTENCIA=supabase siguen en memoria (limitación documentada en
 -- docs/ESTADO_FINAL_DESARROLLO.md). Con PERSISTENCIA=sqlite sí se persisten.

@@ -26,6 +26,12 @@ from ..modelos import Factura, Linea, Producto
 API = "https://sandbox-quickbooks.api.intuit.com/v3/company/{realm}"
 TOKENS = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer"
 VERSION = "75"
+# Defensa contra conexiones accidentales a PRODUCCIÓN (quickbooks.api.intuit.com) — 2026-12-10. Los hosts se escriben
+# literalmente (no se derivan de API): aunque alguien cambiara API o pasara otro cliente HTTP, el gancho solo_sandbox
+# corta ANTES de enviar cualquier petición que no vaya por https al sandbox o al servicio de tokens de Intuit.
+HOST_SANDBOX = "sandbox-quickbooks.api.intuit.com"
+HOST_TOKENS = "oauth.platform.intuit.com"
+HOSTS_PERMITIDOS = frozenset({HOST_SANDBOX, HOST_TOKENS})
 
 
 class ErrorQuickBooks(RuntimeError):
@@ -35,10 +41,21 @@ class ErrorQuickBooks(RuntimeError):
         self.sin_efecto = sin_efecto  # True solo si se puede afirmar que QuickBooks no aplicó la operación
 
 
+def solo_sandbox(peticion: httpx.Request) -> None:
+    """Gancho de httpx (se ejecuta antes de enviar): solo https hacia el sandbox o el servicio de tokens."""
+    if peticion.url.scheme != "https" or peticion.url.host not in HOSTS_PERMITIDOS:
+        raise ErrorQuickBooks(f"Bloqueado: este adaptador solo se conecta al SANDBOX de QuickBooks "
+                              f"(host no permitido: {peticion.url.host}). No se envió nada.", sin_efecto=True)
+
+
 class QuickBooksSandbox:
     def __init__(self, config: Config, http: httpx.Client | None = None) -> None:
         self.config = config
         self.http = http or httpx.Client(timeout=30)
+        ganchos = self.http.event_hooks
+        if solo_sandbox not in ganchos.get("request", []):  # también en un cliente inyectado (p. ej. el de solo lectura)
+            ganchos["request"] = [solo_sandbox, *ganchos.get("request", [])]
+            self.http.event_hooks = ganchos
         if not config.qbo_tokens_file.exists():
             raise ErrorQuickBooks("Falta autorizar el sandbox: corre  python scripts/qbo_autorizar.py")
         self.tokens = json.loads(config.qbo_tokens_file.read_text())
@@ -61,7 +78,11 @@ class QuickBooksSandbox:
         return self.tokens["access_token"]
 
     def _url(self, ruta: str) -> str:
-        return API.format(realm=self.tokens["realm_id"]) + ruta
+        realm = str(self.tokens.get("realm_id", ""))
+        if not realm.isdigit():  # el id de compañía de Intuit es numérico: nada de «/», «@» ni otros hosts
+            raise ErrorQuickBooks("El realm_id de .qbo_tokens.json no es válido; vuelve a correr scripts/qbo_autorizar.py.",
+                                  sin_efecto=True)
+        return API.format(realm=realm) + ruta
 
     def _pedir(self, metodo: str, ruta: str, **kw) -> httpx.Response:
         kw["headers"] = {"Accept": "application/json", **kw.get("headers", {}), "Authorization": f"Bearer {self._token()}"}

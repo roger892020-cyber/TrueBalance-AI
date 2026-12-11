@@ -1,5 +1,7 @@
 # Guía de demostración — TrueBalance
 
+> **Sustituida** por [`GUION_DEMOSTRACION_FINAL.md`](GUION_DEMOSTRACION_FINAL.md) (2026-12-10), que no requiere sembrar ni duplicar datos. Se conserva como referencia; la parte A (demostración sin servicios) sigue siendo válida como respaldo.
+
 Cómo presentar el proyecto al profesor. Tiene dos partes:
 
 > **Actualización 2026-12-09 (fase final):** 10 escenarios locales (antes 6). Ver [`ESTADO_FINAL_DESARROLLO.md`](ESTADO_FINAL_DESARROLLO.md) y, para la parte en vivo, [`PRUEBAS_INTEGRACION_PENDIENTES.md`](PRUEBAS_INTEGRACION_PENDIENTES.md).
@@ -14,9 +16,9 @@ Cómo presentar el proyecto al profesor. Tiene dos partes:
 ## Preparación (una vez)
 
 ```powershell
-cd C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria
+cd <proyecto>
 $env:PYTHONIOENCODING = "utf-8"
-$py = "C:\Users\roger\venvs\truebalance\Scripts\python.exe"
+$py = "<entorno-virtual>\Scripts\python.exe"
 & $py -m pytest -q                      # debe decir: 189 passed (fase final; antes 86)
 ```
 

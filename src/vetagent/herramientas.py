@@ -30,7 +30,7 @@ from .aprobaciones import Cola, ErrorNegocio
 from . import fundamento as fundamento_mod
 from .dinero import cantidad, dinero
 from .modelos import Factura, Mascota
-from .seguridad import envolver_externo, neutralizar
+from .seguridad import envolver_externo, neutralizar, sin_saltos
 from .servicios import ItemPedido, Servicios
 
 log = logging.getLogger("vetagent")
@@ -83,8 +83,16 @@ def _seguro(funcion: Callable) -> Callable:
     return envoltura
 
 
+def _telefono(telefono: str | None) -> str:
+    """El teléfono del dueño tal como está registrado. Si no hay, se dice explícitamente para que el modelo no lo invente.
+    (Hallazgo 10b, 2026-12-10: el teléfono se leía de Supabase/la demo pero esta línea nunca lo mostraba.)"""
+    valor = neutralizar(sin_saltos(str(telefono or "")))[:40]  # una sola línea, sin marcas del sistema
+    return f"teléfono: {valor}" if valor else "teléfono: no registrado"
+
+
 def _mascota(m: Mascota) -> str:
     return (f"id={m.id} · {m.nombre_completo} ({m.especie}) · dueño: {m.dueno.nombre_completo} <{m.dueno.email}>"
+            f" · {_telefono(m.dueno.telefono)}"
             + (f" · el dueño tiene {m.hermanos} mascotas" if m.hermanos > 1 else ""))
 
 
@@ -148,6 +156,7 @@ class Herramientas:
         @_seguro
         def buscar_mascota(nombre: str) -> str:
             """Busca una mascota por su nombre (y apellido del dueño si lo hay). Úsala SIEMPRE antes de cualquier otra acción.
+            Devuelve el dueño con su correo y su teléfono; si dice «teléfono: no registrado», no lo hay: nunca lo inventes.
             Si devuelve varias, pregunta de cuál dueño es; nunca elijas tú."""
             encontradas = s.buscar_mascotas(nombre)
             if not encontradas:

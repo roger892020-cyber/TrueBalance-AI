@@ -1,9 +1,11 @@
 # Auditoría técnica y de seguridad — TrueBalance
 
+> **Documento histórico.** Registra una fase anterior del proyecto y no describe el estado final. Estado definitivo (2026-12-10): [`INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md`](INFORME_VALIDACION_FUNCIONAL_TRUEBALANCE.md) · riesgos vigentes: [`MATRIZ_RIESGOS.md`](MATRIZ_RIESGOS.md).
+
 **Proyecto:** Asistente administrativo para una práctica veterinaria (TrueBalance) · Agentes de IA (aplicado), UNAL
 **Equipo:** Fabián Gustavo · Sara Florez · Roger Steven
 **Código auditado:** `devFabianAlarcon/agente-admin-veterinaria`, commit `ed6e9fc` (único commit del repositorio)
-**Copia de trabajo:** `C:\Users\roger\Documents\ROGER\CURSO_IA_NACIONAL\Proyecto_TrueBalance\agente-admin-veterinaria` (push deshabilitado, sin commits)
+**Copia de trabajo:** `<proyecto>` (push deshabilitado, sin commits)
 **Fecha:** 2026-12-05
 
 > Alcance: todo se verificó en local, con los datos inventados de `semilla.py`, los adaptadores en memoria y modelos falsos.
@@ -142,7 +144,7 @@ Superficies por las que entra texto de terceros: **cuerpo y asunto de los correo
 | C-1 | Media | `_seguro` solo atrapaba `ErrorNegocio`: una caída de QuickBooks o Supabase rompía todo el turno («problema técnico»). | ✅ Error controlado para el modelo, sin detalles internos (URL, tokens); el detalle queda en el registro local. |
 | C-2 | Baja | `factura_id` no se validaba: en QuickBooks, `int("abc")` lanzaba `ValueError`. | ✅ Validación numérica en `Servicios.factura`. |
 | C-3 | Media | **Carrera con llamadas paralelas:** si el modelo pide `proponer_pago` y `proponer_envio_documentos` **en el mismo mensaje**, LangGraph las ejecuta en paralelo y el envío se rechaza en **18 de 30** corridas («no está pagada»). La cifra se midió **con el código original**; la corrección parcial no cambia la lógica de la carrera, y la cifra no se volvió a medir. Es la dirección segura, pero afecta al caso 2 de la ficha. | 🟡 Mensaje de error que indica el orden + regla 5 del prompt. **No verificado con Gemini.** Arreglo determinista: propuesta P-7. |
-| E-3 | — | Pytest no estaba en los entornos del curso (`lab2a`, `lab5b`). | Se creó el entorno aislado `C:\Users\roger\venvs\truebalance` con `requirements.txt` (autorizado). |
+| E-3 | — | Pytest no estaba en los entornos del curso (`lab2a`, `lab5b`). | Se creó el entorno aislado `<entorno-virtual>` con `requirements.txt` (autorizado). |
 
 ### 4.6 Límites conocidos y riesgos no corregidos
 

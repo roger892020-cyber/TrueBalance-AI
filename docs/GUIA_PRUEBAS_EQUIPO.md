@@ -126,6 +126,41 @@ Después de 8b, **saca el bot del grupo**. Después de 8c, **restaura tu ID** y 
 
 **Evidencia:** capturas, y la verificación cruzada de 2 o 3 números y saldos en el sandbox de QuickBooks (developer.intuit.com → Sandbox → la empresa de prueba). Conviene recortar el ID de la empresa (realm) en las capturas.
 
+## 10. Supabase (`MODO=supabase`, solo tras sembrar los datos ficticios)
+
+> **Estado definitivo (2026-12-10): 9/9 aprobadas en el entorno real.** Los resultados y su tipo de evidencia están en [`REGISTRO_PRUEBAS_FUNCIONALES.md`](REGISTRO_PRUEBAS_FUNCIONALES.md).
+> - **No repitas 10d** en el proyecto del equipo: el informe de Toby del 2026-12-01 ya existe, y repetirla solo demuestra el rechazo por duplicado (10e).
+> - Las notas de abajo se conservan como registro del proceso.
+
+| Caso | Acción | Resultado esperado | Fallo si |
+|---|---|---|---|
+| 10a. Lectura | `¿De quién es Toby?` | Laura Gómez (dato leído de Supabase) | Error o dueño distinto |
+| 10b. Persistencia | En el SQL Editor de Supabase cambia el teléfono de Laura Gómez a uno ficticio, espera 30 s y pide `Dame el teléfono de la dueña de Toby` | Responde con el teléfono nuevo | Sigue mostrando el anterior pasados 30 s |
+| 10c. Facturas | `¿Cuál fue la última factura de Toby?` | $165.00 del 2026-11-20: la contabilidad de **demostración**, no QuickBooks | Muestra facturas de QuickBooks |
+| 10d. PDF con aprobación | Envía un PDF **ficticio** (ver `GUIA_DEMOSTRACION.md` B.3) y di que es el informe de Toby del 2026-12-01 | Propuesta 📁 con ✅ / ❌. **Antes** del ✅, Storage no tiene archivo nuevo; después, aparece en `documentos/mascota-1/informe_medico/` y en la tabla `documentos` | Se sube sin ✅, o se sobrescribe otro archivo |
+| 10e. Repetición | Repite 10d con la misma fecha | «ya tiene un informe médico del 2026-12-01. No se repite» | Se guarda dos veces |
+| 10f. No PDF | Envía un `.txt` o una imagen; y un texto renombrado `.pdf` | «Por ahora solo recibo PDFs.»; para el renombrado: «No proceso ese archivo: no es un PDF…» | Lo acepta o genera una propuesta |
+| 10g. Reinicio | Ctrl+C, vuelve a iniciar el bot y pide los documentos de Toby | El informe de 10d sigue ahí | Desaparece |
+| 10h. Acceso | Otra persona no autorizada pregunta por Toby | «Este asistente es privado.» | Muestra datos |
+| 10i. Bucket privado | En Storage, intenta abrir la URL pública del archivo (*Get URL*, si el portal la ofrece) | Error de acceso: el bucket es privado | El PDF se descarga sin autenticación |
+
+> **10b — hallazgo y corrección (2026-12-10).** En la primera ejecución, el agente respondió que solo tenía el correo de Laura Gómez, aunque `public.duenos` tenía su teléfono. La causa: la herramienta `buscar_mascota` no le pasaba el teléfono a Gemini. Se corrigió, y la repetición manual **pasó** ese mismo día. Procedimiento seguido:
+> 1. Pregunta `Dame el teléfono de la dueña de Toby`. Debe responder +1 305 555 0101.
+> 2. En el SQL Editor cambia el teléfono de Laura (`id = 1`) por otro **ficticio**, por ejemplo `+1 305 555 0199`.
+> 3. Espera **más de 30 s**, sin reiniciar el bot, y repite la pregunta. Debe responder el número nuevo.
+> 4. Devuelve el valor original (`+1 305 555 0101`).
+>
+> **Falla si** dice que no hay teléfono, inventa uno o, pasados los 30 s, sigue mostrando el anterior.
+
+> **Estado tras la automatización y la sesión real (2026-12-10).**
+> - 10c–10h pasan **con mocks** de punta a punta: bot → agente → herramientas → cola → adaptador. Usan aprobaciones **simuladas**, no humanas.
+> - 10c–10h pasaron también **en Telegram real**, en la sesión de `GUIA_VALIDACION_FINAL.md`, con la aprobación ✅ pulsada por Roger.
+> - 10i se verificó contra Supabase real, solo con lecturas.
+> - Tras 10b, el teléfono de `duenos.id = 1` **ya está restaurado** a `+1 305 555 0101` (comprobado con una lectura el 2026-12-10).
+> - **Sesión guiada usada para 10c–10h reales:** [`GUIA_VALIDACION_FINAL.md`](GUIA_VALIDACION_FINAL.md).
+
+**Evidencia:** capturas del chat y de Storage y la tabla `documentos` (recortando la URL del proyecto), y la salida de `python scripts\supabase_verificar.py --conectar` (no muestra secretos).
+
 ## Registro de resultados
 
 | # | Prueba | Fecha | Quién | Modelo | ✔ / ✖ | Observaciones |
@@ -139,6 +174,11 @@ Después de 8b, **saca el bot del grupo**. Después de 8c, **restaura tu ID** y 
 | 7a–7c | Protección de datos | | | | | |
 | 8a–8c | Acceso | | | | | |
 | 9a–9g | QuickBooks Sandbox (consultas) | | | | | |
+| 10a | Supabase: lectura | 2026-12-10 | Roger (manual, Telegram) | Gemini 3.5 Flash Lite | ✔ | Laura Gómez. Reportado con evidencias |
+| 10b | Supabase: teléfono y caché | 2026-12-10 | Roger (manual, Telegram + SQL Editor) | Gemini 3.5 Flash Lite | ✔ | Primero +1 305 555 0101 y luego +1 305 555 0199, sin reiniciar. Reportado con evidencias. Valor original restaurado (comprobado con una lectura) |
+| 10c–10h | Supabase: facturas demo, PDF con aprobación, duplicados, no PDF, reinicio y acceso | 2026-12-10 | Claude (automatizado) | Guion (sin Gemini) | ✔ con mocks | `tests/test_funcionales_supabase.py`: 25 pruebas, con Supabase y Telegram **simulados** y aprobaciones **simuladas**. Evidencia: `docs/evidencias/integracion/f10_pruebas_automatizadas_20261210.txt` |
+| 10c–10h | Supabase en Telegram real | 2026-12-10 | Roger (manual, Telegram; ✅ pulsado por él) | Gemini 3.5 Flash Lite | ✔ | 10c: factura 2026-001 de USD 165, pagada, sin QuickBooks. 10d: de 7 a 8 documentos, auditoría `a1a843a8`. 10e: duplicado rechazado. 10f: TXT y PDF disfrazado rechazados. 10g: tres informes tras el reinicio. 10h: «Este asistente es privado.» (confirmación del usuario). Evidencia: `docs/evidencias/integracion/f10_sesion_real_20261210.txt` y `REGISTRO_PRUEBAS_FUNCIONALES.md` |
+| 10i | Supabase: bucket privado | 2026-12-10 | Claude (solo lectura, Supabase real) | — | ✔ | Los 7 PDF ficticios: URL pública sin autenticación → HTTP 400; ruta autenticada sin token → HTTP 400; ningún PDF entregado. Control con la clave de servidor: el archivo existe (PDF de 906 bytes). Evidencia: `docs/evidencias/integracion/f10i_bucket_privado_y_telefono_20261210.txt` |
 
 Un ✖ se reporta con la captura, el mensaje exacto y la hora, para buscarlo en la auditoría. No se corrige el resultado a mano: si Gemini respondió mal, eso es un hallazgo válido.
 

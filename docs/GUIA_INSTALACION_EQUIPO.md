@@ -58,7 +58,7 @@ pip install -e .
 # 4. Comprobar
 python --version                                   # Python 3.13.x
 python -c "import vetagent, telegram, langchain; print('OK', telegram.__version__)"
-python -m pytest -q                                # esperado: 439 passed (sin internet ni claves)
+python -m pytest -q                                # esperado: 625 passed (sin internet ni claves)
 ```
 
 En VS Code elige el intérprete: `Ctrl+Shift+P` → **Python: Select Interpreter** → el que dice `.venv`.
@@ -210,6 +210,11 @@ Sin Telegram, los mismos mensajes funcionan en la terminal con `python scripts\c
 | H.16 | «QBO_CONSULTAS_HABILITADAS=1, pero …» al arrancar | Faltan claves de Intuit o `.qbo_tokens.json` | Completa `QBO_CLIENT_ID` / `QBO_CLIENT_SECRET` y corre `python scripts\qbo_autorizar.py`, o pon `QBO_CONSULTAS_HABILITADAS=0` |
 | H.17 | El bot dice que la autorización de QuickBooks expiró o fue revocada | El refresh token venció (Intuit: unos 100 días sin uso) o se revocó | `python scripts\qbo_autorizar.py` y reinicia el bot |
 | H.18 | `redirect_uri` inválido al autorizar | `QBO_REDIRECT_URI` no coincide con el registrado en la app de Intuit | Deben ser idénticos (puerto y ruta incluidos) |
+| H.19 | «MODO=supabase: SUPABASE_KEY es una clave PUBLICABLE / anon» | Copiaste la clave pública | Usa la **secret key** (`sb_secret_…`) o la service_role (I.2.3) |
+| H.20 | «no se pudo leer la tabla duenos» | URL o clave incorrectas, sin internet o no se ejecutó `esquema.sql` | Revisa I.2 y corre `python scripts\supabase_verificar.py --conectar` |
+| H.21 | «los dueños con id […] no coinciden con los de la demostración» | En tu Supabase hay otras personas con los ids 1–6 | Siembra con `--solo-supabase` o usa ids nuevos (7 en adelante) para tus datos |
+| H.22 | «MODO='…' no existe» | `MODO` mal escrito | `demo`, `supabase` o `real` |
+| H.23 | «permiso denegado (42501)» / `permission denied` | No se ejecutó la migración 001 (el proyecto no concede permisos automáticamente) | Ejecuta `supabase/migraciones/001_seguridad_e_indices.sql` y luego `supabase/verificar_seguridad.sql` |
 
 ---
 
@@ -233,9 +238,59 @@ Sirven para preguntar al bot por las facturas del **sandbox de QuickBooks**, la 
 
 El bot responde con número (`QBO-…`), cliente, fecha, total, saldo y estado, y aclara que los datos vienen de QuickBooks Sandbox. **Solo lee:** no puede crear, cobrar, enviar ni modificar nada en QuickBooks. Si la autorización expira, dice que hay que volver a correr `qbo_autorizar.py`.
 
-### I.2 Pendientes
+### I.2 Supabase con `MODO=supabase` (híbrido; validado en el entorno real el 2026-12-10)
 
-Las escrituras en QuickBooks (`MODO=real`), SMTP y Supabase tienen código preparado, pero **no se han verificado con servicios reales**. No cambies `MODO=real` ni `ENVIAR_CORREOS=1` sin acordarlo con el equipo. El estado completo está en [`ESTADO_INTEGRACIONES.md`](ESTADO_INTEGRACIONES.md) y las decisiones pendientes en [`PENDIENTES_INTEGRACION.md`](PENDIENTES_INTEGRACION.md).
+En `MODO=supabase`, los **dueños, mascotas, documentos PDF y correos de clientes** viven en **tu** proyecto de Supabase y sobreviven a reinicios. Las **facturas y pagos** siguen en la contabilidad de **demostración** (nunca QuickBooks), y los correos salientes van a `salida_correos/` (nunca SMTP). Cada integrante usa **su propio** proyecto: la clave da acceso total a la base.
+
+**1. Crear el proyecto** (portal oficial https://supabase.com, plan gratuito)
+1. **Sign in** (puede ser con GitHub) → **New project**.
+2. Elige tu organización, un nombre (p. ej. `truebalance-sara`), una **Database password** fuerte (guárdala en tu gestor de contraseñas; la aplicación no la usa) y una **región** cercana. Plan **Free**.
+3. Si el asistente ofrece opciones de seguridad, deja activada la **Data API** (la usa la biblioteca `supabase`), activa **RLS automático** y deja **desactivada** la *concesión automática de permisos a tablas nuevas* (los permisos los da la migración 001, solo los necesarios). Espera a que el proyecto esté listo.
+
+**2. Crear las tablas y el bucket** (Supabase → **SQL Editor** → *New query*, pegar el archivo completo → **Run**, en este orden)
+1. `supabase/esquema.sql`: dueños, mascotas, documentos, correos y el bucket privado `documentos` (solo PDF, 10 MB). No da permisos.
+2. **Hoy no**: `supabase/esquema_persistencia.sql` solo hace falta con `PERSISTENCIA=supabase`; empezamos con `PERSISTENCIA=sqlite`. Si algún día se ejecuta, repite después los pasos 3 y 4.
+3. `supabase/migraciones/001_seguridad_e_indices.sql` (**obligatoria**): índices y restricciones; da a `service_role` (la clave del bot) **solo** los permisos que usa el código; quita todo a `anon` y `authenticated`; deja el bucket privado, solo PDF y 10 MB. Sin ella, el bot recibe «42501: permission denied».
+4. `supabase/verificar_seguridad.sql` (solo lectura): muestra una fila por comprobación. **Todas** deben salir ✅ (los ❌ aparecen primero). Comprueba RLS, que `anon` y `authenticated` no tengan permisos, que `service_role` tenga los necesarios y ningún permiso de borrar, y que el bucket sea privado, solo PDF y de 10 MB.
+5. **Storage**: comprueba que el bucket `documentos` aparece y **no** es público.
+
+Ningún script borra tablas ni datos. Repetir los archivos SQL no duplica nada.
+
+**3. Copiar las credenciales a tu `.env`**
+- **Project URL** (Project Settings → *Data API*, o el botón *Connect*) → `SUPABASE_URL=https://<tu-proyecto>.supabase.co`.
+- **Clave de servidor** (Project Settings → *API Keys*): la **secret key** (`sb_secret_…`). En proyectos con claves antiguas, la **service_role** (pestaña *Legacy*). **No** uses la *publishable* ni la *anon*: el bot las rechaza, porque con RLS verían tablas vacías.
+- `SUPABASE_BUCKET=documentos`.
+
+**4. Verificar sin escribir nada**
+```powershell
+python scripts\supabase_verificar.py             # local: tipo de clave y formato de la URL, sin mostrarlas
+python scripts\supabase_verificar.py --conectar  # solo lectura: tablas, bucket privado e identidad con la demo
+```
+
+**5. Sembrar los datos ficticios** (esto **escribe** en tu Supabase; hazlo solo cuando el equipo lo acuerde)
+```powershell
+python scripts\sembrar.py --solo-supabase        # NO escribe: muestra el destino enmascarado (abcd…wxyz) y la frase exacta
+python scripts\sembrar.py --solo-supabase --confirmar CARGAR-FICTICIOS-wxyz   # (tus 4 últimos) 6 dueños, 7 mascotas, 3 correos, 7 PDF
+python scripts\supabase_verificar.py --conectar  # ahora: 6 / 7 / 7 / 3 filas e «identidad con la demo: coincide»
+python scripts\supabase_documentos.py            # solo lectura: 7 filas, 7 PDF, sin duplicados ni huérfanos
+```
+> **`sembrar.py` solo escribe con una opción explícita** (corregido el 2026-12-10):
+> - Sin argumentos, o con `-h` / `--help`: solo muestra la ayuda. No lee `.env`, no conecta y no escribe.
+> - `--solo-supabase`: escribe solo en Supabase y nunca crea el cliente de QuickBooks.
+>   - Exige `MODO=supabase` y una URL `https://<proyecto>.supabase.co`.
+>   - Sin `--confirmar`, solo muestra el destino **enmascarado** y la frase `CARGAR-FICTICIOS-<últimos 4>`.
+>   - Antes de escribir, comprueba con lecturas que los dueños 1–6 no sean otras personas y que el bucket sea privado.
+>   - Los PDF nunca se sobrescriben (`upsert=false`). Si un archivo idéntico ya estaba en Storage sin fila, solo se registra; si es distinto, se avisa del conflicto y no se toca. Nada se borra.
+> - `--quickbooks-sandbox --confirmar ESCRIBIR-EN-QUICKBOOKS-SANDBOX`: carga completa. **Escribe en QuickBooks Sandbox** (productos, clientes, facturas y pagos) y en Supabase. Exige `MODO=real`, la frase exacta y la configuración completa. Úsala solo con autorización del equipo; con `MODO=supabase` se rechaza.
+> - Cualquier otro argumento, abreviatura o combinación se rechaza (código 2) **antes** de leer `.env` o conectar.
+>
+> Antes de esta corrección, `python scripts\sembrar.py --help` **ejecutaba la carga completa**. Si alguien lo corrió con una versión anterior, puede haber datos ficticios en su QuickBooks Sandbox y Supabase. No son datos reales y no se duplican, pero conviene saberlo.
+
+**6. Usarlo:** en `.env`, `MODO=supabase` (deja `PERSISTENCIA=sqlite`) y `python -m vetagent.bot`. Si falta algo, la clave es pública o los dueños de Supabase no coinciden con los de la demo, el bot **no arranca** y dice por qué, sin mostrar valores. Para volver atrás: `MODO=demo`.
+
+### I.3 Pendientes
+
+Las escrituras en QuickBooks (`MODO=real`) y SMTP tienen código preparado, pero **no se han verificado con servicios reales**. Supabase (`MODO=supabase`) sí se validó: 9/9 pruebas reales, ver [`REGISTRO_PRUEBAS_FUNCIONALES.md`](REGISTRO_PRUEBAS_FUNCIONALES.md). Para configurar cada integración, consulta [`GUIA_CONFIGURACION_INTEGRACIONES.md`](GUIA_CONFIGURACION_INTEGRACIONES.md); para el uso diario, [`MANUAL_USUARIO.md`](MANUAL_USUARIO.md). No cambies `MODO=real` ni `ENVIAR_CORREOS=1` sin acordarlo con el equipo. El estado completo está en [`ESTADO_INTEGRACIONES.md`](ESTADO_INTEGRACIONES.md) y las decisiones pendientes en [`PENDIENTES_INTEGRACION.md`](PENDIENTES_INTEGRACION.md).
 
 ## J. Antes de hacer commit
 
